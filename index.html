@@ -1,722 +1,594 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بصمة الوجه التلقائية - حضور وانصراف</title>
-    <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
-    <style>
-        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: #f0f2f5; margin: 0; padding: 15px; color: #333; }
-        .container { max-width: 500px; margin: auto; background: #fff; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        
-        .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
-        h2 { margin: 0; color: #1a73e8; font-size: 19px; }
-        .top-actions { display: flex; gap: 6px; }
-        .lang-btn, .sound-btn {
-            padding: 7px 10px;
-            border: 1px solid #1a73e8;
-            background: #e8f0fe;
-            color: #1a73e8;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 13px;
-            cursor: pointer;
-            white-space: nowrap;
-        }
-        .lang-btn:hover, .sound-btn:hover { background: #1a73e8; color: #fff; }
-
-        .clock { text-align: center; font-size: 1.5rem; font-weight: bold; color: #222; background: #e8f0fe; padding: 10px; border-radius: 10px; margin-bottom: 12px; }
-        
-        .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
-        .tab-btn { flex: 1; padding: 10px; border: none; background: #e4e6eb; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
-        .tab-btn.active { background: #1a73e8; color: white; }
-        .section { display: none; }
-        .section.active { display: block; }
-
-        .camera-box { position: relative; text-align: center; margin-bottom: 10px; }
-        video { width: 100%; max-height: 280px; background: #000; border-radius: 12px; object-fit: cover; transform: scaleX(-1); }
-        .status-box { text-align: center; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 13px; margin-bottom: 10px; background: #fff3cd; color: #856404; line-height: 1.5; }
-        .status-ready { background: #d4edda; color: #155724; }
-        .status-err { background: #f8d7da; color: #721c24; }
-
-        .retry-btn {
-            width: 100%;
-            padding: 9px;
-            margin-bottom: 12px;
-            border: 1px solid #1a73e8;
-            background: #f8faff;
-            color: #1a73e8;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 13px;
-            cursor: pointer;
-        }
-
-        .code-box {
-            background: #f8f9fa;
-            border: 1px solid #dde2e8;
-            border-radius: 12px;
-            padding: 14px;
-            margin-top: 12px;
-        }
-        .code-box h4 { margin: 0 0 8px; color: #1a73e8; font-size: 15px; }
-
-        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; }
-        input { width: 100%; padding: 12px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 15px; }
-
-        .btn { width: 100%; padding: 13px; border: none; border-radius: 8px; color: white; font-size: 15px; font-weight: bold; cursor: pointer; }
-        .btn-add { background: #1a73e8; }
-        .btn-code { background: #28a745; }
-        .btn-export { background: #107c41; margin-bottom: 10px; }
-        .btn-del { background: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; }
-
-        .emp-preview { min-height: 22px; font-weight: bold; font-size: 14px; margin-bottom: 8px; color: #1a73e8; }
-
-        .log-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-bottom: 1px solid #eee; }
-        .log-item img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #ccc; }
-        .log-info { flex: 1; }
-        .badge { padding: 4px 8px; border-radius: 5px; color: white; font-size: 12px; font-weight: bold; }
-        .badge-in { background: #28a745; }
-        .badge-out { background: #dc3545; }
-
-        .emp-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #f8f9fa; margin-bottom: 6px; border-radius: 8px; }
-        canvas { display: none; }
-        
-        #punchBanner {
-            display: none;
-            text-align: center;
-            padding: 14px;
-            border-radius: 10px;
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            margin-top: 10px;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام بصمة الحضور والانصراف</title>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .container { max-width: 980px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, input, select {
+      border-radius: 10px; border: 1px solid #334155; padding: 10px 14px; font-size: 14px;
+    }
+    button { background: #334155; color: var(--text); cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #0f172a; border: none; }
+    button.ok { background: var(--ok); color: #052e16; border: none; }
+    button.warn { background: var(--warn); color: #451a03; border: none; }
+    button.danger { background: var(--err); color: #fff; border: none; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .video-wrap { position: relative; width: 100%; aspect-ratio: 4/3; background: #000; border-radius: 12px; overflow: hidden; }
+    video, canvas { width: 100%; height: 100%; object-fit: cover; }
+    .status { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #0f172a; border: 1px solid #334155; min-height: 44px; }
+    .status.ok { border-color: var(--ok); color: #86efac; }
+    .status.warn { border-color: var(--warn); color: #fde68a; }
+    .status.err { border-color: var(--err); color: #fca5a5; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #334155; padding: 8px; text-align: center; }
+    th { background: #0f172a; }
+    .hidden { display: none; }
+    .small { font-size: 12px; color: var(--muted); }
+  </style>
 </head>
 <body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h2 id="titleText" style="margin:0;">نظام بصمة الحضور والانصراف</h2>
+        <div id="modelStatus" class="small">جاري تجهيز نماذج الوجه...</div>
+      </div>
+      <div class="row" style="margin:0;">
+        <button id="soundTestBtn" type="button">🔊 اختبار الصوت</button>
+        <button id="langBtn" type="button">English</button>
+      </div>
+    </div>
 
-<div class="container">
-    <div class="top-bar">
-        <h2 id="appTitle">بصمة الوجه التلقائية</h2>
-        <div class="top-actions">
-            <button type="button" class="sound-btn" id="soundBtn" onclick="testSound()">🔊</button>
-            <button type="button" class="lang-btn" id="langBtn" onclick="toggleLanguage()">English</button>
+    <div class="tabs card">
+      <button class="primary" data-tab="attendTab" id="tabAttendBtn">الحضور والانصراف</button>
+      <button data-tab="enrollTab" id="tabEnrollBtn">تسجيل موظف</button>
+      <button data-tab="logsTab" id="tabLogsBtn">السجلات والتصدير</button>
+    </div>
+
+    <!-- تبويب الحضور والانصراف -->
+    <section id="attendTab" class="card">
+      <div class="grid">
+        <div>
+          <div class="video-wrap">
+            <video id="attendVideo" autoplay muted playsinline></video>
+            <canvas id="attendOverlay" style="position:absolute;inset:0;pointer-events:none;"></canvas>
+          </div>
+          <div class="row">
+            <button class="ok" id="startAttendCamBtn" type="button">تشغيل الكاميرا</button>
+            <button class="danger" id="stopAttendCamBtn" type="button">إيقاف الكاميرا</button>
+          </div>
         </div>
-    </div>
-
-    <div class="clock" id="clock">00:00:00</div>
-
-    <div class="tabs">
-        <button class="tab-btn active" id="tabPunch" onclick="openTab('punch', this)">📷 البصمة التلقائية</button>
-        <button class="tab-btn" id="tabEmployees" onclick="openTab('employees', this)">👤 تسجيل موظف</button>
-        <button class="tab-btn" id="tabLogs" onclick="openTab('logs', this)">📋 السجل</button>
-    </div>
-
-    <div id="aiStatus" class="status-box">جاري تحميل نظام التعرف على الوجه... يرجى الانتظار</div>
-
-    <div class="camera-box" id="sharedCamera">
-        <video id="video" autoplay playsinline muted></video>
-        <canvas id="canvas"></canvas>
-    </div>
-
-    <button type="button" class="retry-btn" id="btnRetryCam" onclick="initCameraAndModels()">🔄 إعادة تشغيل الكاميرا</button>
-
-    <div id="punch" class="section active">
-        <p id="punchHint" style="text-align:center; font-size:14px; color:#555; margin:5px 0;">
-            قف أمام الكاميرا للتسجيل التلقائي (حضور أول اليوم / انصراف بعد 5 دقائق على الأقل)
-        </p>
-        <div id="punchBanner"></div>
-
-        <div class="code-box">
-            <h4 id="codeBoxTitle">🔢 تسجيل الحضور والانصراف بالكود (بديل الكاميرا)</h4>
-            <label id="lblCodePunch">الرقم الوظيفي (الكود):</label>
-            <input type="number" id="codeEmpId" placeholder="مثال: 10795" oninput="previewEmployeeByCode()">
-            <div id="codeEmpPreview" class="emp-preview"></div>
-            <button type="button" class="btn btn-code" id="btnPunchByCode" onclick="punchByCode()">✅ تسجيل بالكود (حضور / انصراف)</button>
+        <div>
+          <h3 id="manualHeading" style="margin-top:0;">تسجيل بديل بالكود اليدوي</h3>
+          <div class="row">
+            <input id="manualCodeInput" type="text" placeholder="Employee ID" style="flex:1;" />
+            <select id="punchTypeSelect">
+              <option value="AUTO">تلقائي (دخول/خروج)</option>
+              <option value="IN">دخول (First Punch)</option>
+              <option value="OUT">خروج (Last Punch)</option>
+            </select>
+            <button class="primary" id="manualSubmitBtn" type="button">تسجيل</button>
+          </div>
+          <div id="attendStatus" class="status">جاهز للتعرف على الوجه أو إدخال الكود.</div>
+          <div class="small" style="margin-top:8px;" id="cooldownHint">فترة منع التكرار: 5 دقائق لكل موظف.</div>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <div id="employees" class="section">
-        <label id="lblEmpId">الرقم الوظيفي:</label>
-        <input type="number" id="newEmpId" placeholder="مثال: 101">
-        <label id="lblEmpName">اسم الموظف:</label>
-        <input type="text" id="newEmpName" placeholder="اكتب الاسم الكامل">
-        <button class="btn btn-add" id="btnRegisterFace" onclick="registerEmployeeFace()">📸 التقاط بصمة الوجه وحفظ الموظف</button>
-        <h4 id="empListTitle" style="margin:15px 0 8px;">الموظفين المسجلين:</h4>
-        <div id="empList"></div>
-    </div>
+    <!-- تبويب تسجيل موظف -->
+    <section id="enrollTab" class="card hidden">
+      <div class="grid">
+        <div>
+          <div class="video-wrap">
+            <video id="enrollVideo" autoplay muted playsinline></video>
+          </div>
+          <div class="row">
+            <button class="ok" id="startEnrollCamBtn" type="button">تشغيل الكاميرا</button>
+            <button class="primary" id="captureFaceBtn" type="button">التقاط بصمة الوجه</button>
+          </div>
+        </div>
+        <div>
+          <h3 style="margin-top:0;" id="enrollHeading">بيانات الموظف الجديد</h3>
+          <div class="row">
+            <input id="empIdInput" type="text" placeholder="Employee ID (مثال: 2235)" style="flex:1;" />
+            <input id="empDeptInput" type="text" placeholder="Department" value="Department" style="flex:1;" />
+          </div>
+          <div class="row">
+            <input id="empNameInput" type="text" placeholder="First Name / الاسم" style="flex:1;" />
+          </div>
+          <div class="row">
+            <button class="ok" id="saveEmpBtn" type="button">حفظ الموظف</button>
+            <button id="clearCaptureBtn" type="button">مسح الالتقاط</button>
+          </div>
+          <div id="enrollStatus" class="status">التقط صورة واضحة لوجه الموظف قبل الحفظ.</div>
+          <div class="small" id="empCountText">الموظفون المسجلون: 0</div>
+        </div>
+      </div>
+    </section>
 
-    <div id="logs" class="section">
-        <button class="btn btn-export" id="btnExport" onclick="exportToCSV()">📥 تصدير التقرير (Excel)</button>
-        <div id="logList"></div>
-    </div>
-</div>
+    <!-- تبويب السجلات والتصدير -->
+    <section id="logsTab" class="card hidden">
+      <div class="row" style="margin-top:0; margin-bottom:12px;">
+        <button class="ok" id="exportXlsxBtn" type="button">تصدير Excel (شيت punch list)</button>
+        <button id="exportCsvBtn" type="button">تصدير CSV</button>
+        <button class="danger" id="clearLogsBtn" type="button">مسح سجلات اليوم</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>First Name</th>
+              <th>Department</th>
+              <th>Date</th>
+              <th>Weekday</th>
+              <th>First Punch</th>
+              <th>Last Punch</th>
+              <th>Total Time</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
 
-<script>
+  <script>
+    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+    const STORAGE_EMP = 'attendance_employees_v1';
+    const STORAGE_PUNCHES = 'attendance_punches_v1';
     const COOLDOWN_MS = 5 * 60 * 1000;
+    const FACE_DUP_THRESHOLD = 0.45;
+    const FACE_MATCH_THRESHOLD = 0.55;
+    const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-    const translations = {
-        ar: {
-            pageTitle: "بصمة الوجه التلقائية - حضور وانصراف",
-            appTitle: "بصمة الوجه التلقائية",
-            langBtn: "English",
-            tabPunch: "📷 البصمة التلقائية",
-            tabEmployees: "👤 تسجيل موظف",
-            tabLogs: "📋 السجل",
-            btnRetryCam: "🔄 إعادة تشغيل الكاميرا",
-            loadingAI: "جاري تحميل نظام التعرف على الوجه... يرجى الانتظار",
-            aiReady: "✅ النظام جاهز للتعرف التلقائي على الوجه",
-            camError: "تعذر فتح الكاميرا (الملف مفتوح محلياً أو بدون HTTPS). يمكنك التسجيل بالكود بالأسفل.",
-            aiError: "تعذر تحميل نماذج الذكاء الاصطناعي. التسجيل بالكود متاح بالأسفل.",
-            punchHint: "قف أمام الكاميرا للتسجيل التلقائي (حضور أول اليوم / انصراف بعد 5 دقائق على الأقل)",
-            codeBoxTitle: "🔢 تسجيل الحضور والانصراف بالكود (بديل الكاميرا)",
-            lblCodePunch: "الرقم الوظيفي (الكود):",
-            phCodePunch: "مثال: 10795",
-            btnPunchByCode: "✅ تسجيل بالكود (حضور / انصراف)",
-            empFound: (name, id) => `الموظف: ${name} (#${id})`,
-            empNotFound: "رقم غير مسجل — يمكنك إضافته من تبويب تسجيل موظف",
-            lblEmpId: "الرقم الوظيفي:",
-            phEmpId: "مثال: 101",
-            lblEmpName: "اسم الموظف:",
-            phEmpName: "اكتب الاسم الكامل",
-            btnRegisterFace: "📸 التقاط بصمة الوجه وحفظ الموظف",
-            empListTitle: "الموظفين المسجلين:",
-            faceBadgeYes: "بصمة وجه",
-            faceBadgeNo: "كود فقط",
-            btnExport: "📥 تصدير التقرير (Excel)",
-            noEmployees: "لا يوجد موظفين مسجلين بعد",
-            noLogs: "لا توجد تسجيلات بعد",
-            deleteBtn: "حذف",
-            in: "حضور",
-            out: "انصراف",
-            waitAI: "انتظر حتى يكتمل تحميل نظام الوجه أولاً.",
-            fillFields: "برجاء إدخال الرقم الوظيفي والاسم أولاً.",
-            dupId: "هذا الرقم الوظيفي مسجل مسبقاً.",
-            readingFace: "جاري قراءة ملامح الوجه... ثبت وجهك أمام الكاميرا",
-            noFace: "لم يتم اكتشاف وجه! تأكد من الإضاءة أو استخدم التسجيل بالكود.",
-            faceSaved: (name) => `✅ تم حفظ بصمة وجه: ${name} بنجاح!`,
-            punchedBanner: (type, name) => `✅ تم تسجيل ${type}: ${name} — شكراً`,
-            cooldownBanner: (name, sec) => `⏳ تم تسجيل ${name} بالفعل. إعادة التسجيل بعد ${sec} ثانية`,
-            enterValidCode: "برجاء إدخال رقم وظيفي مسجل أولاً.",
-            noExport: "لا توجد بيانات للتصدير!",
-            csvHeader: "الرقم الوظيفي,الاسم,التاريخ,وقت الحضور,وقت الانصراف\n",
-            localeClock: "ar-EG",
-            localeTime: "en-US",
-            spokenThanks: "شكراً",
-            ttsLang: "ar",
-            speechLangs: ["ar-SA", "ar-EG", "ar"]
-        },
-        en: {
-            pageTitle: "Automatic Face Attendance",
-            appTitle: "Face Attendance",
-            langBtn: "عربي",
-            tabPunch: "📷 Auto Punch",
-            tabEmployees: "👤 Register",
-            tabLogs: "📋 Logs",
-            btnRetryCam: "🔄 Retry Camera",
-            loadingAI: "Loading face recognition system... Please wait",
-            aiReady: "✅ System ready for automatic face recognition",
-            camError: "Unable to open camera (local file or non-HTTPS). Use Code Punch below.",
-            aiError: "Failed to load AI models. Code Punch is still available below.",
-            punchHint: "Stand in front of the camera for automatic punch (First: Check-in / Check-out after 5 min)",
-            codeBoxTitle: "🔢 Punch by Code (Camera Fallback)",
-            lblCodePunch: "Employee ID (Code):",
-            phCodePunch: "e.g. 10795",
-            btnPunchByCode: "✅ Punch by Code (In / Out)",
-            empFound: (name, id) => `Employee: ${name} (#${id})`,
-            empNotFound: "ID not found — register in the Register tab",
-            lblEmpId: "Employee ID:",
-            phEmpId: "e.g. 101",
-            lblEmpName: "Employee Name:",
-            phEmpName: "Enter full name",
-            btnRegisterFace: "📸 Capture Face & Save Employee",
-            empListTitle: "Registered Employees:",
-            faceBadgeYes: "Face ID",
-            faceBadgeNo: "Code only",
-            btnExport: "📥 Export Report (Excel)",
-            noEmployees: "No employees registered yet",
-            noLogs: "No attendance logs yet",
-            deleteBtn: "Delete",
-            in: "Check-in",
-            out: "Check-out",
-            waitAI: "Please wait until the face system finishes loading.",
-            fillFields: "Please enter both Employee ID and Name first.",
-            dupId: "This Employee ID is already registered.",
-            readingFace: "Scanning face... Hold still in front of the camera",
-            noFace: "No face detected! Check lighting or use Code Punch.",
-            faceSaved: (name) => `✅ Face ID saved for: ${name}!`,
-            punchedBanner: (type, name) => `✅ ${type} recorded: ${name} — Thank you`,
-            cooldownBanner: (name, sec) => `⏳ ${name} already punched. Try again in ${sec}s`,
-            enterValidCode: "Please enter a registered Employee ID first.",
-            noExport: "No data to export!",
-            csvHeader: "Employee ID,Name,Date,Check-in Time,Check-out Time\n",
-            localeClock: "en-US",
-            localeTime: "en-US",
-            spokenThanks: "Thank you",
-            ttsLang: "en",
-            speechLangs: ["en-US", "en-GB", "en"]
-        }
-    };
-
-    let currentLang = localStorage.getItem('face_lang') || 'ar';
-    let aiState = 'loading';
-    let cameraReady = false;
-    let modelsLoaded = false;
+    let lang = 'ar';
+    let modelsReady = false;
+    let activeStream = null;
+    let attendLoopId = null;
+    let capturedDescriptor = null;
     let faceMatcher = null;
-    let currentTab = 'punch';
-    let lastPunchTime = JSON.parse(localStorage.getItem('face_last_punch')) || {};
-    let autoLoopStarted = false;
-    let availableVoices = [];
-    let fallbackAudio = null;
 
-    let employees = JSON.parse(localStorage.getItem('face_employees')) || [];
-    let logs = JSON.parse(localStorage.getItem('face_logs')) || [];
+    // ================== الصوت المضمون ==================
+    let audioCtx = null;
+    let audioUnlocked = false;
 
-    const video = document.getElementById('video');
-    const aiStatus = document.getElementById('aiStatus');
-    const punchBanner = document.getElementById('punchBanner');
-
-    function t(key) {
-        return translations[currentLang][key];
-    }
-
-    function loadVoices() {
+    function unlockAudioOnce() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          audioCtx = audioCtx || new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
         if ('speechSynthesis' in window) {
-            availableVoices = window.speechSynthesis.getVoices() || [];
+          window.speechSynthesis.getVoices();
         }
-    }
-    if ('speechSynthesis' in window) {
-        loadVoices();
-        window.speechSynthesis.onvoiceschanged = loadVoices;
+        audioUnlocked = true;
+      } catch (_) {}
     }
 
-    function playFallbackTTSAudio() {
-        try {
-            const text = encodeURIComponent(t('spokenThanks'));
-            const tl = encodeURIComponent(t('ttsLang'));
-            const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${text}&tl=${tl}&client=tw-ob`;
-            if (!fallbackAudio) {
-                fallbackAudio = new Audio();
-            }
-            fallbackAudio.pause();
-            fallbackAudio.src = url;
-            fallbackAudio.play().catch(() => {});
-        } catch (e) {}
+    function playBeep(freq = 880, durationMs = 170) {
+      try {
+        unlockAudioOnce();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.16;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        setTimeout(() => {
+          try { osc.stop(); osc.disconnect(); } catch (_) {}
+        }, durationMs);
+      } catch (_) {}
     }
 
-    function speakThanks() {
-        let spokeWithTTS = false;
+    function speakFeedback(textAr, textEn, isError = false) {
+      unlockAudioOnce();
+      playBeep(isError ? 340 : 920, isError ? 260 : 150);
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const text = lang === 'ar' ? textAr : textEn;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang === 'ar' ? 'ar-SA' : 'en-US';
+        utter.rate = 1.0;
+        utter.volume = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const prefix = lang === 'ar' ? 'ar' : 'en';
+        const voice = voices.find(v => v.lang.toLowerCase().startsWith(prefix));
+        if (voice) utter.voice = voice;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
 
-        if ('speechSynthesis' in window) {
-            try {
-                loadVoices();
-                const langs = t('speechLangs');
-                const voice = availableVoices.find(v =>
-                    langs.some(l => (v.lang || '').toLowerCase().startsWith(l.toLowerCase()))
-                );
+    document.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
 
-                // على أندرويد/بعض المتصفحات لو مفيش صوت مطابق للغة نستخدم fallback audio
-                if (voice || availableVoices.length > 0) {
-                    window.speechSynthesis.cancel();
-                    const utter = new SpeechSynthesisUtterance(t('spokenThanks'));
-                    utter.lang = voice ? voice.lang : langs[0];
-                    if (voice) utter.voice = voice;
-                    utter.rate = 0.95;
-                    utter.volume = 1.0;
-                    utter.onerror = () => playFallbackTTSAudio();
-                    window.speechSynthesis.speak(utter);
-                    spokeWithTTS = true;
-                }
-            } catch (e) {
-                spokeWithTTS = false;
-            }
+    // ================== التخزين ==================
+    function loadEmployees() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_EMP) || '[]'); } catch (_) { return []; }
+    }
+    function saveEmployees(list) {
+      localStorage.setItem(STORAGE_EMP, JSON.stringify(list));
+      rebuildMatcher();
+      updateEmpCount();
+    }
+    function loadPunches() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_PUNCHES) || '[]'); } catch (_) { return []; }
+    }
+    function savePunches(list) {
+      localStorage.setItem(STORAGE_PUNCHES, JSON.stringify(list));
+      renderLogsTable();
+    }
+
+    function rebuildMatcher() {
+      if (!modelsReady || typeof faceapi === 'undefined') return;
+      const employees = loadEmployees();
+      const labeled = employees
+        .filter(e => Array.isArray(e.descriptor) && e.descriptor.length > 0)
+        .map(e => new faceapi.LabeledFaceDescriptors(String(e.id), [Float32Array.from(e.descriptor)]));
+      faceMatcher = labeled.length ? new faceapi.FaceMatcher(labeled, FACE_MATCH_THRESHOLD) : null;
+    }
+
+    function updateEmpCount() {
+      const n = loadEmployees().length;
+      document.getElementById('empCountText').textContent =
+        lang === 'ar' ? `الموظفون المسجلون: ${n}` : `Enrolled employees: ${n}`;
+    }
+
+    // ================== التنسيق والتجميع لـ punch list ==================
+    function formatDateISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function formatTime24(d) {
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    function parseHM(hm) {
+      if (!hm) return null;
+      const [h, m] = hm.split(':').map(Number);
+      return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : null;
+    }
+    function calcTotalTime(firstHM, lastHM) {
+      const a = parseHM(firstHM);
+      const b = parseHM(lastHM);
+      if (a === null || b === null || b < a) return '';
+      const diff = b - a;
+      return `${Math.floor(diff / 60)}:${String(diff % 60).padStart(2, '0')}`;
+    }
+
+    function buildPunchListRows() {
+      const employees = loadEmployees();
+      const empMap = new Map(employees.map(e => [String(e.id), e]));
+      const punches = loadPunches();
+      const grouped = new Map();
+
+      for (const p of punches) {
+        const key = `${p.empId}__${p.date}`;
+        if (!grouped.has(key)) {
+          const dt = new Date(`${p.date}T00:00:00`);
+          const emp = empMap.get(String(p.empId));
+          grouped.set(key, {
+            empId: String(p.empId),
+            firstName: emp?.name || p.name || '',
+            department: emp?.department || p.department || 'Department',
+            date: p.date,
+            weekday: WEEKDAYS_EN[dt.getDay()] || '',
+            firstPunch: p.time,
+            lastPunch: p.time
+          });
+        } else {
+          const g = grouped.get(key);
+          if (p.time < g.firstPunch) g.firstPunch = p.time;
+          if (p.time > g.lastPunch) g.lastPunch = p.time;
         }
+      }
 
-        if (!spokeWithTTS) {
-            playFallbackTTSAudio();
-        }
+      return Array.from(grouped.values()).map(g => ({
+        ...g,
+        totalTime: calcTotalTime(g.firstPunch, g.lastPunch)
+      }));
     }
 
-    function testSound() {
-        speakThanks();
+    function renderLogsTable() {
+      const rows = buildPunchListRows();
+      const tbody = document.getElementById('logsTableBody');
+      tbody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.empId}</td>
+          <td>${r.firstName}</td>
+          <td>${r.department}</td>
+          <td>${r.date}</td>
+          <td>${r.weekday}</td>
+          <td>${r.firstPunch}</td>
+          <td>${r.lastPunch}</td>
+          <td>${r.totalTime}</td>
+        </tr>
+      `).join('');
     }
 
-    function applyLanguage() {
-        const isAr = currentLang === 'ar';
-        document.documentElement.lang = currentLang;
-        document.documentElement.dir = isAr ? 'rtl' : 'ltr';
-        document.title = t('pageTitle');
-
-        document.getElementById('appTitle').innerText = t('appTitle');
-        document.getElementById('langBtn').innerText = t('langBtn');
-        document.getElementById('tabPunch').innerText = t('tabPunch');
-        document.getElementById('tabEmployees').innerText = t('tabEmployees');
-        document.getElementById('tabLogs').innerText = t('tabLogs');
-        document.getElementById('btnRetryCam').innerText = t('btnRetryCam');
-        document.getElementById('punchHint').innerText = t('punchHint');
-        document.getElementById('codeBoxTitle').innerText = t('codeBoxTitle');
-        document.getElementById('lblCodePunch').innerText = t('lblCodePunch');
-        document.getElementById('codeEmpId').placeholder = t('phCodePunch');
-        document.getElementById('btnPunchByCode').innerText = t('btnPunchByCode');
-        document.getElementById('lblEmpId').innerText = t('lblEmpId');
-        document.getElementById('newEmpId').placeholder = t('phEmpId');
-        document.getElementById('lblEmpName').innerText = t('lblEmpName');
-        document.getElementById('newEmpName').placeholder = t('phEmpName');
-        document.getElementById('btnRegisterFace').innerText = t('btnRegisterFace');
-        document.getElementById('empListTitle').innerText = t('empListTitle');
-        document.getElementById('btnExport').innerText = t('btnExport');
-
-        updateAIStatusText();
-        previewEmployeeByCode();
-        if (currentTab === 'employees') renderEmployees();
-        if (currentTab === 'logs') renderLogs();
+    // ================== تسجيل البصمة ومنع التكرار (5 دقائق) ==================
+    function setStatus(id, msg, type = '') {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = `status ${type}`.trim();
     }
 
-    function toggleLanguage() {
-        currentLang = currentLang === 'ar' ? 'en' : 'ar';
-        localStorage.setItem('face_lang', currentLang);
-        applyLanguage();
-        speakThanks();
+    function recordPunch(empId, source = 'FACE') {
+      const cleanId = String(empId || '').trim();
+      const emp = loadEmployees().find(e => String(e.id).trim() === cleanId);
+      if (!emp) {
+        setStatus('attendStatus', `الكود ${cleanId} غير مسجل.`, 'err');
+        speakFeedback('الكود غير مسجل', 'Employee ID not found', true);
+        return;
+      }
+
+      const now = new Date();
+      const nowMs = now.getTime();
+      const punches = loadPunches();
+      const lastForEmp = [...punches].reverse().find(p => String(p.empId) === cleanId);
+
+      if (lastForEmp && (nowMs - lastForEmp.ts) < COOLDOWN_MS) {
+        const remSec = Math.ceil((COOLDOWN_MS - (nowMs - lastForEmp.ts)) / 1000);
+        const msg = `تم تسجيل ${emp.name} بالفعل. انتظر ${remSec} ثانية.`;
+        setStatus('attendStatus', msg, 'warn');
+        speakFeedback('تم التسجيل مسبقاً', 'Already punched recently', true);
+        return;
+      }
+
+      const dateStr = formatDateISO(now);
+      const timeStr = formatTime24(now);
+      punches.push({
+        empId: cleanId,
+        name: emp.name,
+        department: emp.department || 'Department',
+        date: dateStr,
+        time: timeStr,
+        ts: nowMs,
+        source
+      });
+      savePunches(punches);
+
+      const msg = `تم تسجيل ${emp.name} (${cleanId}) الساعة ${timeStr}`;
+      setStatus('attendStatus', msg, 'ok');
+      speakFeedback(`تم تسجيل ${emp.name}`, `Recorded ${emp.name}`);
     }
 
-    function updateAIStatusText() {
-        if (aiState === 'loading') {
-            aiStatus.className = "status-box";
-            aiStatus.innerText = t('loadingAI');
-        } else if (aiState === 'ready') {
-            aiStatus.className = "status-box status-ready";
-            aiStatus.innerText = t('aiReady');
-        } else if (aiState === 'camError') {
-            aiStatus.className = "status-box status-err";
-            aiStatus.innerText = t('camError');
-        } else if (aiState === 'aiError') {
-            aiStatus.className = "status-box status-err";
-            aiStatus.innerText = t('aiError');
-        }
+    // ================== الكاميرا والتعرف على الوجه ==================
+    async function startCamera(videoEl) {
+      stopCamera();
+      unlockAudioOnce();
+      activeStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      videoEl.srcObject = activeStream;
+      await videoEl.play();
     }
 
-    setInterval(() => {
-        document.getElementById('clock').innerText = new Date().toLocaleTimeString(t('localeClock'));
-    }, 1000);
-
-    async function initCameraAndModels() {
-        aiState = 'loading';
-        updateAIStatusText();
-
-        try {
-            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                throw new Error("getUserMedia not available");
-            }
-            if (video.srcObject) {
-                video.srcObject.getTracks().forEach(track => track.stop());
-            }
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
-            video.srcObject = stream;
-            cameraReady = true;
-        } catch (err) {
-            cameraReady = false;
-            aiState = 'camError';
-            updateAIStatusText();
-            return;
-        }
-
-        if (typeof faceapi === 'undefined') {
-            aiState = 'aiError';
-            updateAIStatusText();
-            return;
-        }
-
-        const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
-        try {
-            await Promise.all([
-                faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-                faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-                faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-            ]);
-            modelsLoaded = true;
-            buildFaceMatcher();
-            aiState = 'ready';
-            updateAIStatusText();
-            if (!autoLoopStarted) {
-                autoLoopStarted = true;
-                startAutoRecognition();
-            }
-        } catch (e) {
-            aiState = 'aiError';
-            updateAIStatusText();
-        }
+    function stopCamera() {
+      if (attendLoopId) {
+        clearInterval(attendLoopId);
+        attendLoopId = null;
+      }
+      if (activeStream) {
+        activeStream.getTracks().forEach(t => t.stop());
+        activeStream = null;
+      }
     }
 
-    window.addEventListener('load', () => {
-        applyLanguage();
-        initCameraAndModels();
+    async function loadModels() {
+      try {
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsReady = true;
+        rebuildMatcher();
+        document.getElementById('modelStatus').textContent = 'نماذج الوجه جاهزة.';
+      } catch (e) {
+        document.getElementById('modelStatus').textContent = 'تعذر تحميل نماذج الوجه؛ يمكنك استخدام الكود اليدوي.';
+      }
+    }
+
+    // ================== تسجيل موظف جديد (منع تكرار ID والوجه) ==================
+    document.getElementById('captureFaceBtn').addEventListener('click', async () => {
+      unlockAudioOnce();
+      if (!modelsReady) {
+        setStatus('enrollStatus', 'نماذج الوجه لم تكتمل بعد.', 'warn');
+        return;
+      }
+      const video = document.getElementById('enrollVideo');
+      if (!video.srcObject) {
+        setStatus('enrollStatus', 'شغّل الكاميرا أولاً.', 'warn');
+        return;
+      }
+      const det = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+
+      if (!det) {
+        setStatus('enrollStatus', 'لم يتم رصد وجه واضح. قرّب الكاميرا وحاول مرة أخرى.', 'err');
+        return;
+      }
+      capturedDescriptor = Array.from(det.descriptor);
+      setStatus('enrollStatus', 'تم التقاط بصمة الوجه بنجاح. أدخل البيانات واضغط حفظ.', 'ok');
+      playBeep(1040, 120);
     });
 
-    function buildFaceMatcher() {
-        const withFace = employees.filter(emp => Array.isArray(emp.descriptor) && emp.descriptor.length > 0);
-        if (withFace.length === 0) {
-            faceMatcher = null;
-            return;
+    document.getElementById('clearCaptureBtn').addEventListener('click', () => {
+      capturedDescriptor = null;
+      setStatus('enrollStatus', 'تم مسح الالتقاط الحالي.');
+    });
+
+    document.getElementById('saveEmpBtn').addEventListener('click', () => {
+      const id = document.getElementById('empIdInput').value.trim();
+      const name = document.getElementById('empNameInput').value.trim();
+      const department = document.getElementById('empDeptInput').value.trim() || 'Department';
+
+      if (!id || !name) {
+        setStatus('enrollStatus', 'برجاء إدخال Employee ID واسم الموظف.', 'err');
+        return;
+      }
+      if (!capturedDescriptor) {
+        setStatus('enrollStatus', 'يجب التقاط بصمة الوجه قبل حفظ الموظف.', 'err');
+        return;
+      }
+
+      const employees = loadEmployees();
+      if (employees.some(e => String(e.id).trim() === id)) {
+        setStatus('enrollStatus', `الكود ${id} مسجل بالفعل.`, 'err');
+        speakFeedback('الكود مسجل مسبقاً', 'Employee ID already exists', true);
+        return;
+      }
+
+      const newVec = Float32Array.from(capturedDescriptor);
+      for (const emp of employees) {
+        if (!Array.isArray(emp.descriptor) || !emp.descriptor.length) continue;
+        const dist = faceapi.euclideanDistance(newVec, Float32Array.from(emp.descriptor));
+        if (dist < FACE_DUP_THRESHOLD) {
+          setStatus(
+            'enrollStatus',
+            `هذا الوجه مطابق للموظف المسجل مسبقاً: ${emp.name} (${emp.id}). لا يمكن تسجيل شخصين بنفس الصورة.`,
+            'err'
+          );
+          speakFeedback('الوجه مسجل لموظف آخر', 'Face already enrolled', true);
+          return;
         }
-        const labeledDescriptors = withFace.map(emp => {
-            const descriptor = new Float32Array(emp.descriptor);
-            return new faceapi.LabeledFaceDescriptors(emp.id, [descriptor]);
+      }
+
+      employees.push({
+        id,
+        name,
+        department,
+        descriptor: [...capturedDescriptor]
+      });
+      saveEmployees(employees);
+
+      // تفريغ الالتقاط فوراً حتى لا يُعاد استخدامه لموظف آخر
+      capturedDescriptor = null;
+      document.getElementById('empIdInput').value = '';
+      document.getElementById('empNameInput').value = '';
+
+      setStatus('enrollStatus', `تم حفظ الموظف ${name} (${id}) بنجاح.`, 'ok');
+      speakFeedback(`تم حفظ ${name}`, `Saved ${name}`);
+    });
+
+    // ================== التصدير المطابق لشيت punch list ==================
+    document.getElementById('exportXlsxBtn').addEventListener('click', () => {
+      const rows = buildPunchListRows();
+      const aoa = [
+        ['punch list'],
+        ['Employee ID', 'First Name', 'Department', 'Date', 'Weekday', 'First Punch', 'Last Punch', 'Total Time'],
+        ...rows.map(r => [r.empId, r.firstName, r.department, r.date, r.weekday, r.firstPunch, r.lastPunch, r.totalTime])
+      ];
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'punch list');
+      XLSX.writeFile(wb, `punch_list_${formatDateISO(new Date())}.xlsx`);
+    });
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const rows = buildPunchListRows();
+      const headers = ['Employee ID', 'First Name', 'Department', 'Date', 'Weekday', 'First Punch', 'Last Punch', 'Total Time'];
+      const esc = v => /[",\n\r]/.test(String(v ?? '')) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '');
+      const lines = [
+        headers.map(esc).join(','),
+        ...rows.map(r => [r.empId, r.firstName, r.department, r.date, r.weekday, r.firstPunch, r.lastPunch, r.totalTime].map(esc).join(','))
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `punch_list_${formatDateISO(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // ================== أحداث الواجهة ==================
+    document.querySelectorAll('[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopCamera();
+        const target = btn.getAttribute('data-tab');
+        ['attendTab', 'enrollTab', 'logsTab'].forEach(id => {
+          document.getElementById(id).classList.toggle('hidden', id !== target);
         });
-        faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.52);
-    }
+        document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('primary', b === btn));
+        if (target === 'logsTab') renderLogsTable();
+      });
+    });
 
-    function capturePhotoFromVideo() {
-        if (!cameraReady || !video.srcObject) return "";
-        const canvas = document.getElementById('canvas');
-        canvas.width = 160;
-        canvas.height = 120;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        return canvas.toDataURL('image/jpeg', 0.5);
-    }
-
-    function recordPunchForEmployee(emp, showCooldownBanner = true) {
-        const nowMs = Date.now();
-        const lastMs = lastPunchTime[emp.id] || 0;
-        const remainingMs = COOLDOWN_MS - (nowMs - lastMs);
-
-        if (remainingMs > 0) {
-            if (showCooldownBanner) {
-                const sec = Math.ceil(remainingMs / 1000);
-                punchBanner.style.display = "block";
-                punchBanner.style.backgroundColor = "#856404";
-                punchBanner.innerText = t('cooldownBanner')(emp.name, sec);
-                setTimeout(() => { punchBanner.style.display = "none"; }, 3000);
-            }
-            return;
+    document.getElementById('startAttendCamBtn').addEventListener('click', async () => {
+      const video = document.getElementById('attendVideo');
+      await startCamera(video);
+      if (!modelsReady) return;
+      attendLoopId = setInterval(async () => {
+        if (!faceMatcher || !video.srcObject) return;
+        const det = await faceapi
+          .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+          .withFaceLandmarks()
+          .withFaceDescriptor();
+        if (!det) return;
+        const best = faceMatcher.findBestMatch(det.descriptor);
+        if (best && best.label !== 'unknown') {
+          recordPunch(best.label, 'FACE');
         }
+      }, 1800);
+    });
 
-        lastPunchTime[emp.id] = nowMs;
-        localStorage.setItem('face_last_punch', JSON.stringify(lastPunchTime));
+    document.getElementById('stopAttendCamBtn').addEventListener('click', stopCamera);
+    document.getElementById('startEnrollCamBtn').addEventListener('click', () => startCamera(document.getElementById('enrollVideo')));
 
-        const todayStr = new Date().toLocaleDateString('en-GB');
-        const alreadyPunchedToday = logs.some(l => l.id === emp.id && l.date === todayStr);
-        const isCheckOut = alreadyPunchedToday;
-        const typeKey = isCheckOut ? 'out' : 'in';
+    document.getElementById('manualSubmitBtn').addEventListener('click', () => {
+      recordPunch(document.getElementById('manualCodeInput').value, 'MANUAL');
+    });
 
-        const photoData = capturePhotoFromVideo();
-        const now = new Date();
+    document.getElementById('clearLogsBtn').addEventListener('click', () => {
+      savePunches([]);
+      setStatus('attendStatus', 'تم مسح سجلات اليوم.');
+    });
 
-        logs.unshift({
-            id: emp.id,
-            name: emp.name,
-            typeKey: typeKey,
-            date: todayStr,
-            time: now.toLocaleTimeString(t('localeTime'), { hour: '2-digit', minute: '2-digit', hour12: true }),
-            photo: photoData
-        });
-        if (logs.length > 300) logs.pop();
-        localStorage.setItem('face_logs', JSON.stringify(logs));
+    document.getElementById('soundTestBtn').addEventListener('click', () => {
+      speakFeedback('اختبار الصوت يعمل بنجاح', 'Audio test successful');
+    });
 
-        punchBanner.style.display = "block";
-        punchBanner.style.backgroundColor = isCheckOut ? '#dc3545' : '#28a745';
-        punchBanner.innerText = t('punchedBanner')(t(typeKey), emp.name);
-        speakThanks();
+    document.getElementById('langBtn').addEventListener('click', () => {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langBtn').textContent = lang === 'ar' ? 'English' : 'عربي';
+      document.getElementById('titleText').textContent =
+        lang === 'ar' ? 'نظام بصمة الحضور والانصراف' : 'Face Attendance System';
+      updateEmpCount();
+    });
 
-        setTimeout(() => { punchBanner.style.display = "none"; }, 4000);
-    }
-
-    function previewEmployeeByCode() {
-        const id = document.getElementById('codeEmpId').value.trim();
-        const preview = document.getElementById('codeEmpPreview');
-        if (!id) {
-            preview.innerText = "";
-            return;
-        }
-        const emp = employees.find(e => e.id === id);
-        if (emp) {
-            preview.style.color = "#1a73e8";
-            preview.innerText = t('empFound')(emp.name, emp.id);
-        } else {
-            preview.style.color = "#dc3545";
-            preview.innerText = t('empNotFound');
-        }
-    }
-
-    function punchByCode() {
-        const id = document.getElementById('codeEmpId').value.trim();
-        const emp = employees.find(e => e.id === id);
-        if (!emp) {
-            alert(t('enterValidCode'));
-            return;
-        }
-        recordPunchForEmployee(emp, true);
-        document.getElementById('codeEmpId').value = "";
-        document.getElementById('codeEmpPreview').innerText = "";
-    }
-
-    async function registerEmployeeFace() {
-        const id = document.getElementById('newEmpId').value.trim();
-        const name = document.getElementById('newEmpName').value.trim();
-        if (!id || !name) {
-            alert(t('fillFields'));
-            return;
-        }
-        if (employees.find(e => e.id === id)) {
-            alert(t('dupId'));
-            return;
-        }
-
-        let descriptorArray = null;
-        if (cameraReady && modelsLoaded) {
-            aiStatus.className = "status-box";
-            aiStatus.innerText = t('readingFace');
-
-            const detection = await faceapi
-                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-                .withFaceLandmarks()
-                .withFaceDescriptor();
-
-            if (detection) {
-                descriptorArray = Array.from(detection.descriptor);
-            } else {
-                aiStatus.className = "status-box status-err";
-                aiStatus.innerText = t('noFace');
-            }
-        }
-
-        employees.push({ id, name, descriptor: descriptorArray });
-        localStorage.setItem('face_employees', JSON.stringify(employees));
-        buildFaceMatcher();
-
-        document.getElementById('newEmpId').value = "";
-        document.getElementById('newEmpName').value = "";
-        renderEmployees();
-
-        if (descriptorArray) {
-            aiState = 'ready';
-            aiStatus.className = "status-box status-ready";
-            aiStatus.innerText = t('faceSaved')(name);
-            speakThanks();
-        } else {
-            alert(currentLang === 'ar'
-                ? `تم حفظ الموظف (${name}) بالكود. يمكنك إضافة بصمة الوجه لاحقاً عند تشغيل الكاميرا.`
-                : `Employee (${name}) saved by code. You can add Face ID later when the camera is available.`);
-        }
-    }
-
-    function startAutoRecognition() {
-        setInterval(async () => {
-            if (!cameraReady || !modelsLoaded || currentTab !== 'punch' || !faceMatcher) return;
-
-            const detection = await faceapi
-                .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-                .withFaceLandmarks()
-                .withFaceDescriptor();
-
-            if (!detection) return;
-
-            const bestMatch = faceMatcher.findBestMatch(detection.descriptor);
-            if (bestMatch.label === 'unknown') return;
-
-            const emp = employees.find(e => e.id === bestMatch.label);
-            if (!emp) return;
-
-            recordPunchForEmployee(emp, false);
-        }, 1200);
-    }
-
-    function openTab(tabName, btn) {
-        currentTab = tabName;
-        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById(tabName).classList.add('active');
-        btn.classList.add('active');
-
-        const hideCam = (tabName === 'logs');
-        document.getElementById('sharedCamera').style.display = hideCam ? 'none' : 'block';
-        document.getElementById('btnRetryCam').style.display = hideCam ? 'none' : 'block';
-
-        if (tabName === 'employees') renderEmployees();
-        if (tabName === 'logs') renderLogs();
-    }
-
-    function renderEmployees() {
-        const list = document.getElementById('empList');
-        if (employees.length === 0) {
-            list.innerHTML = `<p style='text-align:center;color:#777;'>${t('noEmployees')}</p>`;
-            return;
-        }
-        list.innerHTML = employees.map(e => {
-            const hasFace = Array.isArray(e.descriptor) && e.descriptor.length > 0;
-            return `
-                <div class="emp-item">
-                    <span><strong>#${e.id}</strong> - ${e.name} <small style="color:#666;">(${hasFace ? t('faceBadgeYes') : t('faceBadgeNo')})</small></span>
-                    <button class="btn-del" onclick="deleteEmployee('${e.id}')">${t('deleteBtn')}</button>
-                </div>
-            `;
-        }).join('');
-    }
-
-    function deleteEmployee(id) {
-        employees = employees.filter(e => e.id !== id);
-        localStorage.setItem('face_employees', JSON.stringify(employees));
-        buildFaceMatcher();
-        renderEmployees();
-    }
-
-    function renderLogs() {
-        const list = document.getElementById('logList');
-        if (logs.length === 0) {
-            list.innerHTML = `<p style='text-align:center;color:#777;'>${t('noLogs')}</p>`;
-            return;
-        }
-        list.innerHTML = logs.map(l => {
-            const key = l.typeKey || (l.type === 'انصراف' ? 'out' : 'in');
-            return `
-                <div class="log-item">
-                    ${l.photo ? `<img src="${l.photo}">` : `<div style="width:48px;height:48px;border-radius:50%;background:#ddd;"></div>`}
-                    <div class="log-info">
-                        <strong>${l.name} (#${l.id})</strong><br>
-                        <small>${l.date} - ${l.time}</small>
-                    </div>
-                    <span class="badge ${key === 'in' ? 'badge-in' : 'badge-out'}">${t(key)}</span>
-                </div>
-            `;
-        }).join('');
-    }
-
-    function exportToCSV() {
-        if (logs.length === 0) { alert(t('noExport')); return; }
-
-        const grouped = new Map();
-        const chronological = [...logs].reverse();
-
-        chronological.forEach(l => {
-            const key = `${l.id}__${l.date}`;
-            if (!grouped.has(key)) {
-                grouped.set(key, { id: l.id, name: l.name, date: l.date, checkIn: "", checkOut: "" });
-            }
-            const row = grouped.get(key);
-            const typeKey = l.typeKey || (l.type === 'انصراف' ? 'out' : 'in');
-            if (typeKey === 'in' && !row.checkIn) {
-                row.checkIn = l.time;
-            } else {
-                row.checkOut = l.time;
-            }
-        });
-
-        let csv = "\uFEFF" + t('csvHeader');
-        grouped.forEach(row => {
-            const safeName = `"${String(row.name).replace(/"/g, '""')}"`;
-            csv += `${row.id},${safeName},${row.date},"${row.checkIn}","${row.checkOut}"\n`;
-        });
-
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(blob);
-        link.download = `attendance_${new Date().toISOString().slice(0,10)}.csv`;
-        link.click();
-    }
-</script>
+    loadModels();
+    updateEmpCount();
+    renderLogsTable();
+  </script>
 </body>
 </html>
