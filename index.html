@@ -1197,7 +1197,7 @@
         }
 
         function requestDeviceActivation(rawImei, rawLabel) {
-          const imei = String(rawImei || '').replace(/D/g, '').slice(0, 15);
+          const imei = String(rawImei || '').replace(/\D/g, '').slice(0, 15);
           if (imei.length !== 15) {
             toast(tr('devInvalidImei'), 'err');
             return false;
@@ -1668,13 +1668,53 @@
           return rows.sort((a, b) => (b.date + b.punchIn).localeCompare(a.date + a.punchIn));
         }
 
-        function exportExcel(rows) {
+        function isMobileBrowser() {
+          const ua = navigator.userAgent || '';
+          return /android|iphone|ipad|ipod|mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
+        }
+
+        async function saveOrShareBlob(blob, filename, mimeType) {
+          // 1) Mobile Web Share API (works reliably on iOS Safari, Android Chrome, PWAs & WebViews)
+          if (isMobileBrowser() && typeof navigator.share === 'function' && typeof File === 'function') {
+            try {
+              const file = new File([blob], filename, { type: mimeType });
+              if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: filename });
+                toast(state.prefs.lang === 'ar' ? 'تم تجهيز ومشاركة الملف: ' + filename : 'File ready / shared: ' + filename, 'ok');
+                return;
+              }
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              // Fall through to anchor download
+            }
+          }
+
+          // 2) Standard Blob download appended to document.body (with delayed revoke for mobile download managers)
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.rel = 'noopener';
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            a.remove();
+            URL.revokeObjectURL(url);
+          }, 15000);
+          toast(state.prefs.lang === 'ar' ? 'تم تنزيل الملف: ' + filename : 'Downloaded: ' + filename, 'ok');
+        }
+
+        function exportCsvFallback(header, bodyRows, filename) {
+          const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"';
+          const csv = '\uFEFF' + [header, ...bodyRows].map((row) => row.map(esc).join(',')).join('\r\n');
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+          void saveOrShareBlob(blob, filename.replace(/\.xlsx$/i, '.csv'), 'text/csv');
+        }
+
+        async function exportExcel(rows) {
           if (!rows.length) {
             toast(tr('exportEmpty'), 'warn');
-            return;
-          }
-          if (!window.XLSX) {
-            toast('SheetJS unavailable — check internet connection.', 'err');
             return;
           }
           const header = [
@@ -1687,23 +1727,61 @@
             'Punch Out',
             'Total Time',
           ];
-          const aoa = [
-            header,
-            ...rows.map((r) => [
-              r.employeeId,
-              r.firstName,
-              r.department,
-              r.date,
-              r.weekday,
-              r.punchIn,
-              r.punchOut,
-              r.totalTime,
-            ]),
-          ];
-          const ws = window.XLSX.utils.aoa_to_sheet(aoa);
-          const wb = window.XLSX.utils.book_new();
-          window.XLSX.utils.book_append_sheet(wb, ws, 'punch list');
-          window.XLSX.writeFile(wb, 'hudoori-punch-list-' + fmtDateKey(Date.now()) + '.xlsx');
+          const bodyRows = rows.map((r) => [
+            r.employeeId,
+            r.firstName,
+            r.department,
+            r.date,
+            r.weekday,
+            r.punchIn,
+            r.punchOut,
+            r.totalTime,
+          ]);
+          const filename = 'hudoori-punch-list-' + fmtDateKey(Date.now()) + '.xlsx';
+
+          // Wait briefly in case deferred SheetJS CDN is still loading on mobile
+          for (let i = 0; i < 10 && !window.XLSX; i++) {
+            await new Promise((r) => setTimeout(r, 200));
+          }
+
+          if (!window.XLSX) {
+            toast(
+              state.prefs.lang === 'ar'
+                ? 'تعذّر تحميل مكتبة Excel، تم التصدير بصيغة CSV متوافقة مع Excel.'
+                : 'Excel library unavailable; exporting Excel-compatible CSV.',
+              'warn',
+            );
+            exportCsvFallback(header, bodyRows, filename);
+            return;
+          }
+
+          try {
+            const aoa = [header, ...bodyRows];
+            const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+            const minWidths = [14, 22, 18, 13, 12, 11, 11, 12];
+            ws['!cols'] = header.map((h, colIdx) => {
+              let maxLen = String(h).length;
+              for (const row of bodyRows) {
+                const txt = String(row[colIdx] ?? '');
+                let weighted = 0;
+                for (let i = 0; i < txt.length; i++) {
+                  weighted += txt.charCodeAt(i) > 127 ? 1.25 : 1;
+                }
+                if (weighted > maxLen) maxLen = weighted;
+              }
+              return { wch: Math.min(50, Math.max(minWidths[colIdx] || 12, Math.ceil(maxLen) + 4)) };
+            });
+            ws['!rows'] = aoa.map((_r, idx) => ({ hpt: idx === 0 ? 24 : 20 }));
+            ws['!autofilter'] = { ref: 'A1:H' + aoa.length };
+            const wb = window.XLSX.utils.book_new();
+            window.XLSX.utils.book_append_sheet(wb, ws, 'punch list');
+            const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+            const out = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+            const blob = new Blob([out], { type: mime });
+            await saveOrShareBlob(blob, filename, mime);
+          } catch {
+            exportCsvFallback(header, bodyRows, filename);
+          }
         }
 
         function setTab(next) {
@@ -1960,7 +2038,6 @@
           return el(
             'div',
             { class: 'container' },
-            el('div', { class: 'notice notice-info' }, el('span', {}, tr('localNotice'))),
             el(
               'div',
               { class: 'page-head' },
@@ -2438,9 +2515,8 @@
                         pendingRequests: state.pendingRequests,
                       }, null, 2),
                     ], { type: 'application/json' });
-                    const a = el('a', { href: URL.createObjectURL(blob), download: 'hudoori-backup-' + fmtDateKey(Date.now()) + '.json' });
-                    a.click();
-                    toast(tr('backupOk'), 'ok');
+                    const filename = 'hudoori-backup-' + fmtDateKey(Date.now()) + '.json';
+                    void saveOrShareBlob(blob, filename, 'application/json');
                   },
                 }, tr('backupOut')),
                 el('button', { class: 'btn btn-sm', onclick: () => backupInp.click() }, tr('backupIn')),
@@ -2515,7 +2591,7 @@
                   class: 'btn btn-primary btn-sm',
                   disabled: state.devices.length >= MAX_DEVICES,
                   onclick: () => {
-                    const imei = devImeiInp.value.replace(/D/g, '');
+                    const imei = devImeiInp.value.replace(/\D/g, '');
                     if (imei.length !== 15) return toast(tr('devInvalidImei'), 'err');
                     if (state.devices.length >= MAX_DEVICES) return toast(tr('devLimitReached'), 'err');
                     if (state.devices.some((d) => d.imei === imei)) return toast(tr('devDuplicateImei'), 'warn');
