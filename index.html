@@ -332,9 +332,50 @@
       .modal-card {
         width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
         border-radius: 16px; padding: 20px; box-shadow: var(--shadow);
+        max-height: 92vh; overflow-y: auto;
       }
-      .modal-title { margin: 0; font-size: 16px; font-weight: 700; }
+      .modal-card.wide { max-width: 540px; }
+      .modal-title { margin: 0; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
       .modal-desc { margin: 8px 0 0; font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+      .textarea {
+        width: 100%; min-height: 96px; resize: vertical;
+        border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+        border-radius: 10px; padding: 9px 11px; font-size: 12px; line-height: 1.5; outline: none;
+        font-family: var(--font-mono); direction: ltr; unicode-bidi: isolate;
+      }
+      .textarea:focus { border-color: var(--primary); }
+      .export-opt-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+      .export-opt-btn {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        width: 100%; text-align: start; text-decoration: none;
+        border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+        border-radius: 12px; padding: 11px 13px; font-size: 12.5px; font-weight: 600;
+        cursor: pointer; transition: background 0.15s, border-color 0.15s;
+      }
+      .export-opt-btn:hover { background: var(--surface-3); border-color: var(--primary); }
+      .export-opt-btn.primary { background: var(--primary); color: #fff; border-color: transparent; }
+      .export-opt-btn.primary:hover { background: var(--primary-hover); }
+      .export-opt-sub { font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+      .sync-pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+        border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+        cursor: pointer; white-space: nowrap;
+      }
+      .sync-pill.ok { background: var(--success-soft); color: var(--success); border-color: rgba(16, 185, 129, 0.35); }
+      .sync-pill.warn { background: var(--warning-soft); color: var(--warning); border-color: rgba(245, 158, 11, 0.35); }
+      .sync-pill.err { background: var(--danger-soft); color: var(--danger); border-color: rgba(239, 68, 68, 0.35); }
+      .sync-subbox {
+        border: 1px solid var(--border); background: var(--surface-2);
+        border-radius: 12px; padding: 12px 13px; display: flex; flex-direction: column; gap: 10px;
+      }
+      .sync-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 10px; }
+      .sync-tabs button {
+        border: 0; background: transparent; color: var(--muted); border-radius: 8px;
+        padding: 7px 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      }
+      .sync-tabs button.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16); }
 
       .toast-wrap {
         position: fixed; top: 16px; inset-inline-end: 16px; z-index: 80;
@@ -398,6 +439,8 @@
           passwordDeviceHash: 'hudoori_html_pw_device_hash_v2',
           clientId: 'hudoori_html_client_id_v2',
           thisImei: 'hudoori_html_device_imei_v2',
+          syncConfig: 'hudoori_html_sync_config_v2',
+          syncMeta: 'hudoori_html_sync_meta_v2',
         };
 
         const MAX_DEVICES = 5;
@@ -586,6 +629,81 @@
             updPw: 'تحديث كلمة السر',
             pwChanged: 'تم تحديث كلمة السر بنجاح.',
             voiceTestPlayed: 'تم تشغيل الصوت التجريبي: شكراً',
+            close: 'إغلاق',
+            // Export Modal (WebView / Mobile)
+            expTitle: 'حفظ ومشاركة الملف',
+            expWebViewHint: 'بعض تطبيقات الموبايل (WebView) تمنع التنزيل المباشر بصمت. اختر الطريقة الأنسب لجهازك — «مشاركة نص الجدول» أو «نسخ للّصق في Excel» تعمل على كل الهواتف.',
+            expBlobBtn: 'تنزيل مباشر للملف (.xlsx)',
+            expBlobSub: 'يعمل في Chrome / Safari ومتصفحات الويب التي تدعم التنزيل.',
+            expDataBtn: 'تنزيل بديل (Data URI)',
+            expDataSub: 'قد ينجح في بعض تطبيقات أندرويد التي تحجب روابط Blob.',
+            expShareTextBtn: 'مشاركة / إرسال نص الجدول (CSV)',
+            expShareTextSub: 'يرسله فوراً إلى واتساب أو Google Drive أو الإيميل أو الملاحظات.',
+            expCopyTsvBtn: 'نسخ للّصق المباشر في Excel / Google Sheets',
+            expCopyTsvSub: 'تنسيق الأعمدة محفوظ — الصق مباشرة داخل أي خلية.',
+            expCopyCsvBtn: 'نسخ نص CSV خام',
+            expCopyJsonBtn: 'نسخ نص JSON',
+            expShareJsonBtn: 'مشاركة / إرسال نص JSON',
+            expBlobJsonBtn: 'تنزيل مباشر للملف (.json)',
+            expDataJsonBtn: 'تنزيل بديل (.json Data URI)',
+            expPreviewLbl: 'معاينة النص (يمكنك التحديد والنسخ يدوياً أيضاً):',
+            expStarted: 'تم بدء التنزيل — تحقّق من مجلد التنزيلات في جهازك: ',
+            expShared: 'تمت مشاركة/إرسال: ',
+            expCopied: 'تم النسخ للحافظة بنجاح.',
+            expCopyFail: 'تعذّر النسخ التلقائي — حدّد النص من المربع بالأسفل وانسخه يدوياً.',
+            expShareFail: 'تعذّر فتح نافذة المشاركة في هذا التطبيق — جرّب النسخ بالأسفل.',
+            // Multi-device Sync
+            syncTitle: 'مزامنة الأجهزة وشفرة الربط',
+            syncSub: 'اربط هواتف البرنامج معاً بحيث تتسجل البصمة على كل الأجهزة المشتركة (مشفّرة بـ AES-256).',
+            syncBadgeOff: 'غير مربوط',
+            syncBadgeOk: 'متزامن',
+            syncBadgeBusy: 'جاري المزامنة...',
+            syncBadgeErr: 'خطأ مزامنة',
+            syncTabCloud: 'مزامنة تلقائية',
+            syncTabPair: 'ربط جهاز جديد',
+            syncTabManual: 'كود مشفّر (واتساب)',
+            syncCodeLbl: 'شفرة الربط المشتركة (يجب أن تطابق في كل الأجهزة)',
+            syncCodePh: 'مثال: HDO-8K2M-9P4Q',
+            syncGenBtn: 'توليد شفرة',
+            syncCopyBtn: 'نسخ',
+            syncCopied: 'تم النسخ.',
+            syncUrlLbl: 'رابط السحابة المجاني (Google Apps Script أو Firebase RTDB)',
+            syncUrlPh: 'https://script.google.com/macros/s/.../exec',
+            syncUrlHint: 'يدعم رابط Google Apps Script (يحفظ أيضاً شيت Excel حي تلقائياً على Google Drive!) أو رابط Firebase Realtime Database.',
+            syncAutoLbl: 'مزامنة تلقائية فورية مع كل بصمة (ومراجعة كل 12 ثانية)',
+            syncSaveBtn: 'حفظ ومزامنة الآن',
+            syncNowBtn: 'مزامنة الآن',
+            syncGasBtn: 'الحصول على كود Google Sheet مجاني',
+            syncClearUrlBtn: 'فصل الربط',
+            syncSavedToast: 'تم حفظ إعدادات المزامنة.',
+            syncNeedCode: 'أدخل شفرة الربط المشتركة أولاً (4 أحرف على الأقل).',
+            syncNeedUrl: 'أدخل رابط المزامنة السحابي أو استخدم تبويب «كود مشفّر (واتساب)».',
+            syncBadUrl: 'الرابط غير صالح — يجب أن يبدأ بـ https://',
+            syncOkMerged: 'تمت المزامنة: +{p} بصمة، +{e} موظف، +{d} جهاز.',
+            syncOkSame: 'تمت المزامنة — جميع الأجهزة محدّثة.',
+            syncErrPrefix: 'تعذّرت المزامنة: ',
+            syncLastAt: 'آخر مزامنة: {t}',
+            syncPairTitle: 'نقل إعدادات الربط للهاتف الآخر بضغطة واحدة',
+            syncPairSub: 'انسخ هذا الكود والصقه في الأجهزة الأخرى (أو الصق كوداً من جهاز الإدارة لربط هذا الهاتف فوراً).',
+            syncCopyPairBtn: 'نسخ كود ربط هذا الجهاز',
+            syncPairPh: 'الصق كود الربط (HUDOORI-LINK:...) هنا',
+            syncApplyPairBtn: 'تطبيق الكود وربط الجهاز',
+            syncPairApplied: 'تم ربط الجهاز! جاري المزامنة الآن...',
+            syncPairInvalid: 'كود الربط غير صالح.',
+            syncManualTitle: 'مزامنة يدوية مشفّرة بدون سيرفر (عبر واتساب)',
+            syncManualSub: 'أنشئ كود مزامنة مشفّر بـ AES-256 بنفس «شفرة الربط» وأرسله عبر واتساب، ثم الصقه في الجهاز الآخر لدمج البصمات دون تكرار.',
+            syncNoPhotosLbl: 'بدون صور الموظفين (يبقى التعرف بالوجه شغالاً لتصغير الكود لواتساب)',
+            syncMakeCodeBtn: 'إنشاء ومشاركة كود مزامنة مشفّر',
+            syncPastePh: 'الصق كود البيانات المشفّر (HUDOORI-DATA:...) هنا',
+            syncMergeBtn: 'فك التشفير ودمج البيانات',
+            syncDecryptFail: 'تعذّر فك التشفير — تأكد من مطابقة «شفرة الربط» وصحة الكود.',
+            syncGasTitle: 'كود Google Apps Script للمزامنة + شيت Excel حي',
+            syncGasDesc: '١) أنشئ Google Sheet جديد  ٢) افتح Extensions ← Apps Script  ٣) الصق الكود واحفظه  ٤) Deploy ← New deployment ← Web app (Who has access: Anyone)  ٥) انسخ الرابط وضعه في خانة «رابط السحابة».',
+            syncGasCopyBtn: 'نسخ الكود بالكامل',
+            syncOpenSync: 'فتح إعدادات المزامنة',
+            syncNoDataExport: 'لا توجد بيانات لإنشاء الكود.',
+            syncCodeReadyTitle: 'كود المزامنة المشفّر',
+            syncCodeReadyHint: 'مشفّر بكلمة السر (شفرة الربط). أرسله للجهاز الآخر ليدمج البصمات والموظفين.',
           },
           en: {
             brand: 'Hudoori',
@@ -765,6 +883,81 @@
             updPw: 'Update Password',
             pwChanged: 'Admin password updated.',
             voiceTestPlayed: 'Played voice test: Thank you',
+            close: 'Close',
+            // Export Modal (WebView / Mobile)
+            expTitle: 'Save & Share File',
+            expWebViewHint: 'Some mobile app wrappers (WebViews) silently block direct blob downloads. Pick an option below — "Share CSV Text" or "Copy for Excel" works on every phone.',
+            expBlobBtn: 'Direct File Download (.xlsx)',
+            expBlobSub: 'Works in Chrome / Safari and browsers that allow downloads.',
+            expDataBtn: 'Alternate Download (Data URI)',
+            expDataSub: 'Helps on some Android WebViews that block Blob URLs.',
+            expShareTextBtn: 'Share / Send Table Text (CSV)',
+            expShareTextSub: 'Send straight to WhatsApp, Google Drive, Email, or Notes.',
+            expCopyTsvBtn: 'Copy for Excel / Google Sheets (TSV)',
+            expCopyTsvSub: 'Columns stay aligned — paste straight into any cell.',
+            expCopyCsvBtn: 'Copy Raw CSV Text',
+            expCopyJsonBtn: 'Copy JSON Text',
+            expShareJsonBtn: 'Share / Send JSON Text',
+            expBlobJsonBtn: 'Direct File Download (.json)',
+            expDataJsonBtn: 'Alternate Download (.json Data URI)',
+            expPreviewLbl: 'Text preview (you can also select & copy manually):',
+            expStarted: 'Download started — check your Downloads folder: ',
+            expShared: 'Shared / sent: ',
+            expCopied: 'Copied to clipboard.',
+            expCopyFail: 'Auto-copy blocked — select the text below and copy manually.',
+            expShareFail: 'Share sheet unavailable here — try Copy below.',
+            // Multi-device Sync
+            syncTitle: 'Multi-Device Sync & Cipher Code',
+            syncSub: 'Link phones together so punches sync across every device (AES-256 encrypted).',
+            syncBadgeOff: 'Not linked',
+            syncBadgeOk: 'Synced',
+            syncBadgeBusy: 'Syncing...',
+            syncBadgeErr: 'Sync error',
+            syncTabCloud: 'Auto Cloud Sync',
+            syncTabPair: 'Pair New Phone',
+            syncTabManual: 'Encrypted Code',
+            syncCodeLbl: 'Shared Sync Cipher Code (must match on all phones)',
+            syncCodePh: 'e.g. HDO-8K2M-9P4Q',
+            syncGenBtn: 'Generate Code',
+            syncCopyBtn: 'Copy',
+            syncCopied: 'Copied.',
+            syncUrlLbl: 'Free Cloud Endpoint (Google Apps Script or Firebase RTDB)',
+            syncUrlPh: 'https://script.google.com/macros/s/.../exec',
+            syncUrlHint: 'Supports Google Apps Script (also maintains a live Google Sheet!) or Firebase Realtime Database URL.',
+            syncAutoLbl: 'Auto-sync immediately on every punch (poll every 12s)',
+            syncSaveBtn: 'Save & Sync Now',
+            syncNowBtn: 'Sync Now',
+            syncGasBtn: 'Get Free Google Sheet Script',
+            syncClearUrlBtn: 'Disconnect',
+            syncSavedToast: 'Sync settings saved.',
+            syncNeedCode: 'Enter a shared Sync Code first (min 4 chars).',
+            syncNeedUrl: 'Enter a cloud endpoint URL or use the Encrypted Code tab.',
+            syncBadUrl: 'Invalid URL — must start with https://',
+            syncOkMerged: 'Synced: +{p} punches, +{e} staff, +{d} devices.',
+            syncOkSame: 'Synced — all devices are up to date.',
+            syncErrPrefix: 'Sync failed: ',
+            syncLastAt: 'Last sync: {t}',
+            syncPairTitle: 'Link Another Phone in One Paste',
+            syncPairSub: 'Copy this pairing code and paste it onto phones 2–5 (or paste an admin code here).',
+            syncCopyPairBtn: 'Copy Pairing Code',
+            syncPairPh: 'Paste pairing code (HUDOORI-LINK:...) here',
+            syncApplyPairBtn: 'Apply & Link Phone',
+            syncPairApplied: 'Device linked! Syncing now...',
+            syncPairInvalid: 'Invalid pairing code.',
+            syncManualTitle: 'Offline Encrypted Sync (via WhatsApp)',
+            syncManualSub: 'Generate an AES-256 encrypted sync code using the shared Sync Code, send it over WhatsApp, and merge on another phone with zero duplicates.',
+            syncNoPhotosLbl: 'Omit staff photos (keeps face recognition intact, smaller for WhatsApp)',
+            syncMakeCodeBtn: 'Create & Share Encrypted Sync Code',
+            syncPastePh: 'Paste encrypted sync code (HUDOORI-DATA:...) here',
+            syncMergeBtn: 'Decrypt & Merge Data',
+            syncDecryptFail: 'Decryption failed — check that the Sync Code matches.',
+            syncGasTitle: 'Google Apps Script Sync + Live Google Sheet',
+            syncGasDesc: '1) Create a Google Sheet  2) Extensions -> Apps Script  3) Paste & Save  4) Deploy -> New deployment -> Web app (Who has access: Anyone)  5) Paste the URL into Cloud Endpoint.',
+            syncGasCopyBtn: 'Copy Full Script',
+            syncOpenSync: 'Open Sync Settings',
+            syncNoDataExport: 'No data to export.',
+            syncCodeReadyTitle: 'Encrypted Sync Code',
+            syncCodeReadyHint: 'Encrypted with your Sync Code. Send to another phone to merge punches & staff.',
           },
         };
 
@@ -870,6 +1063,28 @@
           enrollStream: null,
           enrollMsg: null,
           lastFaceAutoPunch: new Map(),
+          syncConfig: Object.assign(
+            {
+              code: '',
+              endpointUrl: '',
+              autoSync: true,
+              lastSyncedAt: null,
+            },
+            loadJson(KEYS.syncConfig, {}),
+          ),
+          syncMeta: Object.assign(
+            {
+              deletedEmployeeIds: {},
+              clearedAt: 0,
+              settingsUpdatedAt: 0,
+            },
+            loadJson(KEYS.syncMeta, {}),
+          ),
+          syncTab: 'cloud',
+          syncNoPhotos: true,
+          syncBusy: false,
+          syncStatus: 'off',
+          syncLastError: '',
         };
 
         // Persistent <video> and <canvas> nodes so re-renders NEVER disconnect the live camera!
@@ -1123,6 +1338,11 @@
           eyeOff: (s = 15) => svgIcon([{ d: 'M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24' }, { d: 'M1 1l22 22' }], s),
           flip: (s = 15) => svgIcon([{ d: 'M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16' }], s),
           phone: (s = 16) => svgIcon([{ d: 'M17 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z' }, { d: 'M12 18h.01' }], s),
+          sync: (s = 15) => svgIcon([{ d: 'M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }, { d: 'M3 3v5h5' }, { d: 'M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16' }, { d: 'M16 16h5v5' }], s),
+          copy: (s = 14) => svgIcon([{ d: 'M8 8h12v12H8z' }, { d: 'M4 16V4h12' }], s),
+          download: (s = 15) => svgIcon([{ d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { d: 'M7 10l5 5 5-5' }, { d: 'M12 15V3' }], s),
+          share: (s = 15) => svgIcon([{ c: [18, 5, 3] }, { c: [6, 12, 3] }, { c: [18, 19, 3] }, { d: 'M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98' }], s),
+          key: (s = 14) => svgIcon([{ c: [7.5, 15.5, 5.5] }, { d: 'M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3' }], s),
         };
 
         function toast(msg, kind = 'info') {
@@ -1231,6 +1451,7 @@
           saveJson(KEYS.pendingRequests, state.pendingRequests);
           state.editingImei = false;
           toast(tr('devRequestSent'), 'warn');
+          scheduleSyncPush();
           render();
           return true;
         }
@@ -1243,31 +1464,37 @@
             toast(tr('devLimitReached'), 'err');
             return;
           }
+          const now = Date.now();
           if (existing) {
             existing.boundClientHash = req.clientHash;
             existing.clientCode = req.clientCode;
             existing.label = req.label || existing.label;
             existing.active = true;
-            existing.approvedAt = Date.now();
+            existing.approvedAt = now;
+            existing.updatedAt = now;
           } else {
             state.devices.push({
-              id: 'dev-' + Date.now(),
+              id: 'dev-' + now,
               imei: req.imei,
               label: req.label || 'Phone',
               active: true,
               boundClientHash: req.clientHash,
               clientCode: req.clientCode,
-              addedAt: Date.now(),
-              approvedAt: Date.now(),
+              addedAt: now,
+              approvedAt: now,
+              updatedAt: now,
               lastUsedAt: null,
             });
           }
           state.pendingRequests = state.pendingRequests.filter((r) => r.id !== reqId);
           state.settings.requireAuthorizedDevice = true;
+          state.syncMeta.settingsUpdatedAt = now;
           saveJson(KEYS.devices, state.devices);
           saveJson(KEYS.pendingRequests, state.pendingRequests);
           saveJson(KEYS.settings, state.settings);
+          saveJson(KEYS.syncMeta, state.syncMeta);
           toast(tr('approvedToast'), 'ok');
+          scheduleSyncPush();
           render();
         }
 
@@ -1275,6 +1502,7 @@
           state.pendingRequests = state.pendingRequests.filter((r) => r.id !== reqId);
           saveJson(KEYS.pendingRequests, state.pendingRequests);
           toast(tr('rejectedToast'), 'info');
+          scheduleSyncPush();
           render();
         }
 
@@ -1577,9 +1805,11 @@
             const dObj = state.devices.find((d) => d.imei === devCheck.imei);
             if (dObj) {
               dObj.lastUsedAt = now;
+              dObj.updatedAt = now;
               saveJson(KEYS.devices, state.devices);
             }
           }
+          scheduleSyncPush();
           playSpokenGreeting(false);
           state.lastFeedback = {
             kind: 'ok',
@@ -1673,24 +1903,60 @@
           return /android|iphone|ipad|ipod|mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
         }
 
-        async function saveOrShareBlob(blob, filename, mimeType) {
-          // 1) Mobile Web Share API (works reliably on iOS Safari, Android Chrome, PWAs & WebViews)
-          if (isMobileBrowser() && typeof navigator.share === 'function' && typeof File === 'function') {
-            try {
-              const file = new File([blob], filename, { type: mimeType });
-              if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: filename });
-                toast(state.prefs.lang === 'ar' ? 'تم تجهيز ومشاركة الملف: ' + filename : 'File ready / shared: ' + filename, 'ok');
-                return;
-              }
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
-              // Fall through to anchor download
-            }
+        function bytesToBase64(bytes) {
+          const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+          let binary = '';
+          const chunk = 0x8000;
+          for (let i = 0; i < arr.length; i += chunk) {
+            binary += String.fromCharCode.apply(null, arr.subarray(i, i + chunk));
           }
+          return btoa(binary);
+        }
 
-          // 2) Standard Blob download appended to document.body (with delayed revoke for mobile download managers)
-          const url = URL.createObjectURL(blob);
+        function base64ToBytes(b64) {
+          const binary = atob(b64);
+          const out = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+          return out;
+        }
+
+        async function copyTextSafe(text) {
+          try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              await navigator.clipboard.writeText(text);
+              return true;
+            }
+          } catch {}
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.top = '-9999px';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, text.length);
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return ok;
+          } catch {
+            return false;
+          }
+        }
+
+        function buildDelimitedText(header, bodyRows, sep, withBom) {
+          const esc = (v) => {
+            const s = String(v ?? '');
+            if (sep === '\t') return s.replace(/[\t\r\n]+/g, ' ');
+            return '"' + s.replaceAll('"', '""') + '"';
+          };
+          const content = [header, ...bodyRows].map((row) => row.map(esc).join(sep)).join('\r\n');
+          return (withBom ? '\uFEFF' : '') + content;
+        }
+
+        function triggerAnchorDownload(url, filename, shouldRevoke) {
           const a = document.createElement('a');
           a.href = url;
           a.download = filename;
@@ -1700,16 +1966,206 @@
           a.click();
           setTimeout(() => {
             a.remove();
-            URL.revokeObjectURL(url);
+            if (shouldRevoke) URL.revokeObjectURL(url);
           }, 15000);
-          toast(state.prefs.lang === 'ar' ? 'تم تنزيل الملف: ' + filename : 'Downloaded: ' + filename, 'ok');
+        }
+
+        function showExportModal(opts) {
+          const root = document.getElementById('modal-root');
+          let blobUrl = null;
+          if (opts.blob) {
+            try { blobUrl = URL.createObjectURL(opts.blob); } catch {}
+          }
+          const close = () => {
+            root.replaceChildren();
+            if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+          };
+          const previewText = opts.previewText || opts.shareText || '';
+          const statusEl = el('div', { class: 'notice notice-info hidden', style: 'margin-top:12px;' });
+          const setStatus = (msg, kind = 'info') => {
+            statusEl.className = 'notice notice-' + kind;
+            statusEl.textContent = msg;
+          };
+
+          const optButtons = [];
+          if (opts.shareText && typeof navigator.share === 'function') {
+            optButtons.push(
+              el('button', {
+                class: 'export-opt-btn primary',
+                type: 'button',
+                onclick: async () => {
+                  try {
+                    await navigator.share({ title: opts.filename, text: opts.shareText });
+                    setStatus(tr('expShared') + opts.filename, 'ok');
+                  } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    setStatus(tr('expShareFail'), 'warn');
+                  }
+                },
+              },
+                el('div', {}, el('div', {}, opts.shareLabel || tr('expShareTextBtn')), el('div', { class: 'export-opt-sub' }, tr('expShareTextSub'))),
+                ICONS.share(16),
+              ),
+            );
+          }
+
+          if (opts.tsvText) {
+            optButtons.push(
+              el('button', {
+                class: 'export-opt-btn',
+                type: 'button',
+                onclick: async () => {
+                  const ok = await copyTextSafe(opts.tsvText);
+                  setStatus(ok ? tr('expCopied') : tr('expCopyFail'), ok ? 'ok' : 'warn');
+                },
+              },
+                el('div', {}, el('div', {}, tr('expCopyTsvBtn')), el('div', { class: 'export-opt-sub' }, tr('expCopyTsvSub'))),
+                ICONS.copy(15),
+              ),
+            );
+          }
+
+          if (opts.copyText) {
+            optButtons.push(
+              el('button', {
+                class: 'export-opt-btn',
+                type: 'button',
+                onclick: async () => {
+                  const ok = await copyTextSafe(opts.copyText);
+                  setStatus(ok ? tr('expCopied') : tr('expCopyFail'), ok ? 'ok' : 'warn');
+                },
+              },
+                el('div', {}, el('div', {}, opts.copyLabel || tr('expCopyCsvBtn'))),
+                ICONS.copy(15),
+              ),
+            );
+          }
+
+          if (blobUrl) {
+            optButtons.push(
+              el('a', {
+                class: 'export-opt-btn',
+                href: blobUrl,
+                download: opts.filename,
+                rel: 'noopener',
+                onclick: () => setStatus(tr('expStarted') + opts.filename, 'warn'),
+              },
+                el('div', {}, el('div', {}, opts.blobLabel || tr('expBlobBtn')), el('div', { class: 'export-opt-sub' }, tr('expBlobSub'))),
+                ICONS.download(15),
+              ),
+            );
+          }
+
+          if (opts.dataUri) {
+            optButtons.push(
+              el('a', {
+                class: 'export-opt-btn',
+                href: opts.dataUri,
+                download: opts.filename,
+                rel: 'noopener',
+                onclick: () => setStatus(tr('expStarted') + opts.filename, 'warn'),
+              },
+                el('div', {}, el('div', {}, opts.dataLabel || tr('expDataBtn')), el('div', { class: 'export-opt-sub' }, tr('expDataSub'))),
+                ICONS.download(15),
+              ),
+            );
+          }
+
+          const previewTa = el('textarea', {
+            class: 'textarea',
+            readonly: '',
+            value: previewText.length > 20000 ? previewText.slice(0, 20000) + '\n...' : previewText,
+            onclick: (e) => { try { e.target.select(); } catch {} },
+          });
+
+          const modal = el(
+            'div',
+            { class: 'modal-backdrop', onclick: close },
+            el(
+              'div',
+              { class: 'modal-card wide', onclick: (e) => e.stopPropagation() },
+              el('h3', { class: 'modal-title' }, ICONS.download(17), opts.title || tr('expTitle')),
+              el('p', { class: 'modal-desc' }, opts.hint || tr('expWebViewHint')),
+              el('div', { class: 'export-opt-list' }, ...optButtons),
+              statusEl,
+              previewText
+                ? el(
+                    'div',
+                    { class: 'field', style: 'margin-top:12px;' },
+                    el('label', {}, tr('expPreviewLbl')),
+                    previewTa,
+                  )
+                : null,
+              el(
+                'div',
+                { class: 'row', style: 'justify-content:flex-end; margin-top:14px;' },
+                el('button', { class: 'btn btn-sm', onclick: close }, tr('close')),
+              ),
+            ),
+          );
+          root.replaceChildren(modal);
+        }
+
+        async function saveOrShareBlob(blob, filename, mimeType, opts = {}) {
+          // 1) Try native Web Share API with file attachment on mobile (works great in Safari / Chrome / PWAs)
+          if (isMobileBrowser() && typeof navigator.share === 'function' && typeof File === 'function') {
+            try {
+              const file = new File([blob], filename, { type: mimeType });
+              if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: filename });
+                toast(tr('expShared') + filename, 'ok');
+                return;
+              }
+            } catch (err) {
+              if (err && err.name === 'AbortError') return;
+              // WebView rejected file share — fall through to honest Export Modal!
+            }
+          }
+
+          // 2) On mobile/WebView where file sharing failed or is unavailable:
+          //    DO NOT fake a "Downloaded" toast! Open the honest multi-option Export Modal.
+          if (isMobileBrowser()) {
+            let dataUri = opts.dataUri || null;
+            if (!dataUri && blob.size <= 3 * 1024 * 1024) {
+              try {
+                const buf = await blob.arrayBuffer();
+                dataUri = 'data:' + mimeType + ';base64,' + bytesToBase64(new Uint8Array(buf));
+              } catch {}
+            }
+            showExportModal({
+              title: opts.title || tr('expTitle'),
+              hint: opts.hint || tr('expWebViewHint'),
+              blob,
+              filename,
+              dataUri,
+              shareText: opts.shareText || '',
+              tsvText: opts.tsvText || '',
+              copyText: opts.copyText || opts.shareText || '',
+              previewText: opts.previewText || opts.shareText || '',
+              shareLabel: opts.shareLabel,
+              copyLabel: opts.copyLabel,
+              blobLabel: opts.blobLabel,
+              dataLabel: opts.dataLabel,
+            });
+            return;
+          }
+
+          // 3) Desktop browser: direct Blob download with honest toast
+          const url = URL.createObjectURL(blob);
+          triggerAnchorDownload(url, filename, true);
+          toast(tr('expStarted') + filename, 'info');
         }
 
         function exportCsvFallback(header, bodyRows, filename) {
-          const esc = (v) => '"' + String(v ?? '').replaceAll('"', '""') + '"';
-          const csv = '\uFEFF' + [header, ...bodyRows].map((row) => row.map(esc).join(',')).join('\r\n');
-          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-          void saveOrShareBlob(blob, filename.replace(/\.xlsx$/i, '.csv'), 'text/csv');
+          const csvNoBom = buildDelimitedText(header, bodyRows, ',', false);
+          const tsvText = buildDelimitedText(header, bodyRows, '\t', false);
+          const blob = new Blob(['\uFEFF' + csvNoBom], { type: 'text/csv;charset=utf-8' });
+          void saveOrShareBlob(blob, filename.replace(/\.xlsx$/i, '.csv'), 'text/csv', {
+            shareText: csvNoBom,
+            tsvText,
+            copyText: csvNoBom,
+            previewText: csvNoBom,
+          });
         }
 
         async function exportExcel(rows) {
@@ -1738,6 +2194,8 @@
             r.totalTime,
           ]);
           const filename = 'hudoori-punch-list-' + fmtDateKey(Date.now()) + '.xlsx';
+          const csvNoBom = buildDelimitedText(header, bodyRows, ',', false);
+          const tsvText = buildDelimitedText(header, bodyRows, '\t', false);
 
           // Wait briefly in case deferred SheetJS CDN is still loading on mobile
           for (let i = 0; i < 10 && !window.XLSX; i++) {
@@ -1747,8 +2205,8 @@
           if (!window.XLSX) {
             toast(
               state.prefs.lang === 'ar'
-                ? 'تعذّر تحميل مكتبة Excel، تم التصدير بصيغة CSV متوافقة مع Excel.'
-                : 'Excel library unavailable; exporting Excel-compatible CSV.',
+                ? 'تعذّر تحميل مكتبة Excel، تم تجهيز نسخة CSV / نص متوافقة مع Excel.'
+                : 'Excel library unavailable; prepared Excel-compatible CSV/text.',
               'warn',
             );
             exportCsvFallback(header, bodyRows, filename);
@@ -1778,10 +2236,888 @@
             const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
             const out = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             const blob = new Blob([out], { type: mime });
-            await saveOrShareBlob(blob, filename, mime);
+            const dataUri = 'data:' + mime + ';base64,' + bytesToBase64(new Uint8Array(out));
+            await saveOrShareBlob(blob, filename, mime, {
+              dataUri,
+              shareText: csvNoBom,
+              tsvText,
+              copyText: csvNoBom,
+              previewText: csvNoBom,
+            });
           } catch {
             exportCsvFallback(header, bodyRows, filename);
           }
+        }
+
+        // ============================================================
+        // Multi-Device Sync Engine (AES-256-GCM Encrypted)
+        // Supports:
+        //   1) Google Apps Script Web App URL (free + live Google Sheet!)
+        //   2) Firebase Realtime Database URL (*.firebaseio.com / *.firebasedatabase.app)
+        //   3) Offline Manual Encrypted Transfer Code (HUDOORI-DATA:...)
+        // ============================================================
+        function generateSyncCode() {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          const arr = new Uint8Array(12);
+          if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+          else for (let i = 0; i < arr.length; i++) arr[i] = Math.floor(Math.random() * 256);
+          const pick = (i) => chars[arr[i] % chars.length];
+          return 'HDO-' + pick(0) + pick(1) + pick(2) + pick(3) + '-' + pick(4) + pick(5) + pick(6) + pick(7);
+        }
+
+        async function deriveAesKey(code, salt) {
+          const enc = new TextEncoder();
+          const keyMat = await crypto.subtle.importKey('raw', enc.encode(String(code).trim()), 'PBKDF2', false, ['deriveKey']);
+          return crypto.subtle.deriveKey(
+            { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+            keyMat,
+            { name: 'AES-GCM', length: 256 },
+            false,
+            ['encrypt', 'decrypt'],
+          );
+        }
+
+        async function encryptWithCode(obj, code) {
+          if (!window.crypto || !crypto.subtle) throw new Error('Web Crypto unavailable');
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const key = await deriveAesKey(code, salt);
+          const plain = new TextEncoder().encode(JSON.stringify(obj));
+          const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain);
+          return {
+            v: 1,
+            alg: 'AES-256-GCM',
+            s: bytesToBase64(salt),
+            iv: bytesToBase64(iv),
+            ct: bytesToBase64(new Uint8Array(ct)),
+          };
+        }
+
+        async function decryptWithCode(env, code) {
+          if (!env || env.v !== 1 || !env.s || !env.iv || !env.ct) throw new Error('Invalid envelope');
+          const salt = base64ToBytes(env.s);
+          const iv = base64ToBytes(env.iv);
+          const ct = base64ToBytes(env.ct);
+          const key = await deriveAesKey(code, salt);
+          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+          return JSON.parse(new TextDecoder().decode(plain));
+        }
+
+        async function getSyncRoomId(code) {
+          return (await sha256('hudoori-sync-room-v2::' + String(code || '').trim())).slice(0, 24);
+        }
+
+        function buildSyncPayload(opts = {}) {
+          const stripPhotos = Boolean(opts.stripPhotos);
+          return {
+            schema: 2,
+            exportedAt: Date.now(),
+            employees: state.employees.map((e) => ({
+              id: e.id,
+              firstName: e.firstName,
+              department: e.department,
+              faceDescriptor: e.faceDescriptor,
+              photoDataUrl: stripPhotos ? '' : (e.photoDataUrl || ''),
+              updatedAt: e.updatedAt || 0,
+            })),
+            punches: state.punches,
+            devices: state.devices,
+            pendingRequests: state.pendingRequests,
+            settings: state.settings,
+            meta: {
+              deletedEmployeeIds: state.syncMeta.deletedEmployeeIds || {},
+              clearedAt: Number(state.syncMeta.clearedAt || 0),
+              settingsUpdatedAt: Number(state.syncMeta.settingsUpdatedAt || 0),
+            },
+          };
+        }
+
+        function mergeSyncedState(remote) {
+          if (!remote || typeof remote !== 'object') return { addedPunches: 0, addedEmps: 0, addedDevs: 0, changed: false };
+          let addedPunches = 0;
+          let addedEmps = 0;
+          let addedDevs = 0;
+          let changed = false;
+
+          // Meta: clearedAt & deletedEmployeeIds
+          const rMeta = remote.meta || {};
+          const localCleared = Number(state.syncMeta.clearedAt || 0);
+          const remoteCleared = Number(rMeta.clearedAt || 0);
+          const clearedAt = Math.max(localCleared, remoteCleared);
+          if (clearedAt !== localCleared) {
+            state.syncMeta.clearedAt = clearedAt;
+            changed = true;
+          }
+          const delMap = Object.assign({}, state.syncMeta.deletedEmployeeIds || {});
+          for (const [k, ts] of Object.entries(rMeta.deletedEmployeeIds || {})) {
+            const lk = String(k).toLowerCase();
+            if (!delMap[lk] || Number(ts) > Number(delMap[lk])) {
+              delMap[lk] = Number(ts);
+              changed = true;
+            }
+          }
+          state.syncMeta.deletedEmployeeIds = delMap;
+
+          // Punches: union by id, drop <= clearedAt
+          const punchMap = new Map();
+          for (const p of state.punches) {
+            if (p && p.id && Number(p.timestamp || 0) > clearedAt) punchMap.set(p.id, p);
+          }
+          const prevPunchLen = punchMap.size;
+          for (const p of (Array.isArray(remote.punches) ? remote.punches : [])) {
+            if (!p || !p.id || Number(p.timestamp || 0) <= clearedAt) continue;
+            if (!punchMap.has(p.id)) {
+              punchMap.set(p.id, p);
+              addedPunches++;
+              changed = true;
+            }
+          }
+          if (addedPunches > 0 || punchMap.size !== state.punches.length || prevPunchLen !== state.punches.length) {
+            state.punches = Array.from(punchMap.values()).sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+            saveJson(KEYS.punches, state.punches);
+            changed = true;
+          }
+
+          // Employees: merge by lowercase id, newer updatedAt wins, preserve local photo if remote stripped it
+          const empMap = new Map();
+          for (const e of state.employees) {
+            if (!e || !e.id) continue;
+            const k = e.id.toLowerCase();
+            if (delMap[k] && Number(e.updatedAt || 0) <= delMap[k]) {
+              changed = true;
+              continue;
+            }
+            empMap.set(k, e);
+          }
+          for (const e of (Array.isArray(remote.employees) ? remote.employees : [])) {
+            if (!e || !e.id) continue;
+            const k = e.id.toLowerCase();
+            if (delMap[k] && Number(e.updatedAt || 0) <= delMap[k]) continue;
+            const existing = empMap.get(k);
+            if (!existing) {
+              empMap.set(k, e);
+              addedEmps++;
+              changed = true;
+            } else if (Number(e.updatedAt || 0) > Number(existing.updatedAt || 0)) {
+              empMap.set(k, Object.assign({}, e, { photoDataUrl: e.photoDataUrl || existing.photoDataUrl || '' }));
+              changed = true;
+            } else if (!existing.photoDataUrl && e.photoDataUrl) {
+              existing.photoDataUrl = e.photoDataUrl;
+              changed = true;
+            }
+          }
+          const nextEmps = Array.from(empMap.values());
+          if (changed || nextEmps.length !== state.employees.length) {
+            state.employees = nextEmps;
+            saveJson(KEYS.employees, state.employees);
+          }
+
+          // Devices: merge by imei (respect MAX_DEVICES)
+          const devMap = new Map();
+          for (const d of state.devices) {
+            if (d && d.imei) devMap.set(d.imei, d);
+          }
+          for (const d of (Array.isArray(remote.devices) ? remote.devices : [])) {
+            if (!d || !d.imei) continue;
+            const existing = devMap.get(d.imei);
+            if (!existing) {
+              if (devMap.size < MAX_DEVICES) {
+                devMap.set(d.imei, d);
+                addedDevs++;
+                changed = true;
+              }
+            } else {
+              const rTime = Math.max(Number(d.updatedAt || 0), Number(d.approvedAt || 0), Number(d.lastUsedAt || 0));
+              const lTime = Math.max(Number(existing.updatedAt || 0), Number(existing.approvedAt || 0), Number(existing.lastUsedAt || 0));
+              if (rTime > lTime) {
+                const mergedLast = Math.max(Number(existing.lastUsedAt || 0), Number(d.lastUsedAt || 0)) || null;
+                devMap.set(d.imei, Object.assign({}, existing, d, { lastUsedAt: mergedLast }));
+                changed = true;
+              } else if (Number(d.lastUsedAt || 0) > Number(existing.lastUsedAt || 0)) {
+                existing.lastUsedAt = d.lastUsedAt;
+                changed = true;
+              }
+            }
+          }
+          state.devices = Array.from(devMap.values());
+          saveJson(KEYS.devices, state.devices);
+
+          // Pending requests: union by imei+clientHash, drop already bound in devices
+          const approvedImeis = new Set(state.devices.filter((d) => d.boundClientHash).map((d) => d.imei));
+          const reqMap = new Map();
+          for (const r of state.pendingRequests) {
+            if (!r || !r.imei || approvedImeis.has(r.imei)) continue;
+            reqMap.set(r.imei + '|' + r.clientHash, r);
+          }
+          for (const r of (Array.isArray(remote.pendingRequests) ? remote.pendingRequests : [])) {
+            if (!r || !r.imei || approvedImeis.has(r.imei)) continue;
+            const key = r.imei + '|' + r.clientHash;
+            const existing = reqMap.get(key);
+            if (!existing || Number(r.requestedAt || 0) > Number(existing.requestedAt || 0)) {
+              reqMap.set(key, r);
+              if (!existing) changed = true;
+            }
+          }
+          const nextPending = Array.from(reqMap.values());
+          if (nextPending.length !== state.pendingRequests.length) changed = true;
+          state.pendingRequests = nextPending;
+          saveJson(KEYS.pendingRequests, state.pendingRequests);
+
+          // Settings: newer settingsUpdatedAt wins
+          const rSetTs = Number(rMeta.settingsUpdatedAt || 0);
+          const lSetTs = Number(state.syncMeta.settingsUpdatedAt || 0);
+          if (remote.settings && rSetTs > lSetTs) {
+            state.settings = Object.assign({}, state.settings, remote.settings);
+            state.syncMeta.settingsUpdatedAt = rSetTs;
+            saveJson(KEYS.settings, state.settings);
+            changed = true;
+          }
+          saveJson(KEYS.syncMeta, state.syncMeta);
+          return { addedPunches, addedEmps, addedDevs, changed };
+        }
+
+        function detectEndpointKind(url) {
+          const u = String(url || '').toLowerCase();
+          if (u.includes('firebaseio.com') || u.includes('firebasedatabase.app')) return 'firebase';
+          if (u.includes('script.google.com')) return 'gas';
+          return 'generic';
+        }
+
+        function normalizeSyncUrl(raw) {
+          return String(raw || '').trim().replace(/\/+$/, '');
+        }
+
+        function getSyncBadgeMeta() {
+          if (!state.syncConfig.code || (!state.syncConfig.endpointUrl && state.syncStatus === 'off')) {
+            return { cls: 'sync-pill', dot: 'idle', label: tr('syncBadgeOff') };
+          }
+          if (state.syncBusy) return { cls: 'sync-pill warn', dot: 'warn', label: tr('syncBadgeBusy') };
+          if (state.syncStatus === 'err') return { cls: 'sync-pill err', dot: 'err', label: tr('syncBadgeErr') };
+          if (state.syncStatus === 'ok' || state.syncConfig.lastSyncedAt) {
+            return { cls: 'sync-pill ok', dot: '', label: tr('syncBadgeOk') };
+          }
+          return { cls: 'sync-pill', dot: 'idle', label: tr('syncBadgeOff') };
+        }
+
+        function updateSyncIndicatorsOnly() {
+          const meta = getSyncBadgeMeta();
+          ['sync-badge-side', 'sync-badge-mobile', 'sync-badge-card'].forEach((id) => {
+            const node = document.getElementById(id);
+            if (!node) return;
+            node.className = meta.cls;
+            const txt = node.querySelector('[data-sync-txt]');
+            const dot = node.querySelector('.status-dot');
+            if (txt) txt.textContent = meta.label;
+            if (dot) dot.className = 'status-dot ' + meta.dot;
+          });
+          const statusLine = document.getElementById('sync-status-line');
+          if (statusLine) {
+            if (state.syncStatus === 'err' && state.syncLastError) {
+              statusLine.className = 'notice notice-err small';
+              statusLine.textContent = tr('syncErrPrefix') + state.syncLastError;
+            } else if (state.syncConfig.lastSyncedAt) {
+              statusLine.className = 'notice notice-ok small';
+              statusLine.textContent = tr('syncLastAt', {
+                t: fmtDateKey(state.syncConfig.lastSyncedAt) + ' ' + fmtTime(state.syncConfig.lastSyncedAt),
+              });
+            } else {
+              statusLine.className = 'hidden';
+            }
+          }
+        }
+
+        function isEditingInsideForm() {
+          const ae = document.activeElement;
+          if (!ae) return false;
+          const tag = (ae.tagName || '').toUpperCase();
+          return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        }
+
+        let syncPushTimer = null;
+        function scheduleSyncPush() {
+          if (!state.syncConfig.autoSync || !state.syncConfig.endpointUrl || !state.syncConfig.code) return;
+          if (syncPushTimer) clearTimeout(syncPushTimer);
+          syncPushTimer = setTimeout(() => {
+            syncPushTimer = null;
+            void performCloudSync(true, false);
+          }, 450);
+        }
+
+        async function performCloudSync(shouldPush, manualFeedback) {
+          const url = normalizeSyncUrl(state.syncConfig.endpointUrl);
+          const code = String(state.syncConfig.code || '').trim();
+          if (code.length < 4) {
+            if (manualFeedback) toast(tr('syncNeedCode'), 'warn');
+            return;
+          }
+          if (!url) {
+            if (manualFeedback) toast(tr('syncNeedUrl'), 'warn');
+            return;
+          }
+          if (!/^https:\/\//i.test(url)) {
+            if (manualFeedback) toast(tr('syncBadUrl'), 'err');
+            return;
+          }
+          if (state.syncBusy) return;
+          state.syncBusy = true;
+          updateSyncIndicatorsOnly();
+          try {
+            const room = await getSyncRoomId(code);
+            const kind = detectEndpointKind(url);
+            let remoteEnvelope = null;
+
+            // 1) PULL
+            if (kind === 'firebase') {
+              const cleanBase = url.replace(/\.json$/i, '');
+              const res = await fetch(cleanBase + '/hudoori_sync/' + room + '.json', { method: 'GET', cache: 'no-store' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const data = await res.json();
+              if (data && data.ct) remoteEnvelope = data;
+            } else if (kind === 'gas') {
+              const sep = url.includes('?') ? '&' : '?';
+              const res = await fetch(url + sep + 'action=pull&room=' + encodeURIComponent(room) + '&t=' + Date.now(), {
+                method: 'GET',
+                cache: 'no-store',
+              });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const data = await res.json();
+              if (data && data.ok === false) throw new Error(data.error || 'Script error');
+              if (data && data.payload && data.payload.ct) remoteEnvelope = data.payload;
+            } else {
+              const sep = url.includes('?') ? '&' : '?';
+              const res = await fetch(url + sep + 'room=' + encodeURIComponent(room), { method: 'GET', cache: 'no-store' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const data = await res.json();
+              if (data && data.payload && data.payload.ct) remoteEnvelope = data.payload;
+              else if (data && data.ct) remoteEnvelope = data;
+            }
+
+            let mergeStats = { addedPunches: 0, addedEmps: 0, addedDevs: 0, changed: false };
+            if (remoteEnvelope) {
+              const remoteObj = await decryptWithCode(remoteEnvelope, code);
+              mergeStats = mergeSyncedState(remoteObj);
+            }
+
+            // 2) PUSH (always on manual sync or local mutations or if remote was empty)
+            if (shouldPush || !remoteEnvelope) {
+              const payloadObj = buildSyncPayload({ stripPhotos: false });
+              const encrypted = await encryptWithCode(payloadObj, code);
+              if (kind === 'firebase') {
+                const cleanBase = url.replace(/\.json$/i, '');
+                const putRes = await fetch(cleanBase + '/hudoori_sync/' + room + '.json', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(Object.assign({}, encrypted, { updatedAt: Date.now() })),
+                });
+                if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
+              } else if (kind === 'gas') {
+                const sessionRows = buildSessions(state.punches).map((r) => [
+                  r.employeeId,
+                  r.firstName,
+                  r.department,
+                  r.date,
+                  r.weekday,
+                  r.punchIn,
+                  r.punchOut,
+                  r.totalTime,
+                ]);
+                // text/plain avoids CORS preflight OPTIONS failure on Google Apps Script / WebViews
+                const postRes = await fetch(url, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({
+                    action: 'push',
+                    room,
+                    payload: encrypted,
+                    punchRows: sessionRows,
+                  }),
+                });
+                if (!postRes.ok) throw new Error('HTTP ' + postRes.status);
+                const postData = await postRes.json();
+                if (postData && postData.ok === false) throw new Error(postData.error || 'Script push error');
+              } else {
+                const putRes = await fetch(url, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                  body: JSON.stringify({ room, payload: encrypted }),
+                });
+                if (!putRes.ok) throw new Error('HTTP ' + putRes.status);
+              }
+            }
+
+            state.syncStatus = 'ok';
+            state.syncLastError = '';
+            state.syncConfig.lastSyncedAt = Date.now();
+            saveJson(KEYS.syncConfig, state.syncConfig);
+
+            if (mergeStats.changed) {
+              if (state.tab === 'kiosk') refreshKioskDynamicPanels();
+              else if (!isEditingInsideForm()) render();
+            }
+            if (manualFeedback) {
+              if (mergeStats.addedPunches || mergeStats.addedEmps || mergeStats.addedDevs) {
+                toast(
+                  tr('syncOkMerged', {
+                    p: mergeStats.addedPunches,
+                    e: mergeStats.addedEmps,
+                    d: mergeStats.addedDevs,
+                  }),
+                  'ok',
+                );
+              } else {
+                toast(tr('syncOkSame'), 'ok');
+              }
+            }
+          } catch (err) {
+            state.syncStatus = 'err';
+            state.syncLastError = err && err.message ? err.message : String(err);
+            if (manualFeedback) toast(tr('syncErrPrefix') + state.syncLastError, 'err');
+          } finally {
+            state.syncBusy = false;
+            updateSyncIndicatorsOnly();
+          }
+        }
+
+        function buildPairCode() {
+          const obj = {
+            url: normalizeSyncUrl(state.syncConfig.endpointUrl),
+            code: String(state.syncConfig.code || '').trim(),
+          };
+          const bytes = new TextEncoder().encode(JSON.stringify(obj));
+          return 'HUDOORI-LINK:' + bytesToBase64(bytes);
+        }
+
+        function parsePairCode(raw) {
+          const s = String(raw || '').trim();
+          if (!s.startsWith('HUDOORI-LINK:')) return null;
+          try {
+            const jsonStr = new TextDecoder().decode(base64ToBytes(s.slice('HUDOORI-LINK:'.length).trim()));
+            const obj = JSON.parse(jsonStr);
+            if (!obj || typeof obj.code !== 'string' || obj.code.trim().length < 4) return null;
+            return { url: normalizeSyncUrl(obj.url || ''), code: obj.code.trim() };
+          } catch {
+            return null;
+          }
+        }
+
+        const GOOGLE_APPS_SCRIPT_CODE = [
+          '// Hudoori Free Cloud Sync + Auto-Sized Google Sheet (punch list)',
+          'const STATE_SHEET = "_hudoori_sync";',
+          'const LOG_SHEET = "punch list";',
+          'const HEADERS = ["Employee ID","First Name","Department","Date","Weekday","Punch In","Punch Out","Total Time"];',
+          'const COL_WIDTHS = [120, 190, 155, 110, 105, 95, 95, 100];',
+          '',
+          'function jsonOut(obj) {',
+          '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
+          '}',
+          '',
+          'function getOrCreate(ss, name) {',
+          '  return ss.getSheetByName(name) || ss.insertSheet(name);',
+          '}',
+          '',
+          'function readRoom(ss, room) {',
+          '  const sh = getOrCreate(ss, STATE_SHEET);',
+          '  const rows = sh.getDataRange().getValues();',
+          '  let joined = "";',
+          '  for (let i = 0; i < rows.length; i++) {',
+          '    if (String(rows[i][0]) === room) joined += String(rows[i][2] || "");',
+          '  }',
+          '  return joined ? JSON.parse(joined) : null;',
+          '}',
+          '',
+          'function writeRoom(ss, room, payloadObj) {',
+          '  const sh = getOrCreate(ss, STATE_SHEET);',
+          '  const rows = sh.getDataRange().getValues();',
+          '  const kept = rows.filter(r => r[0] && String(r[0]) !== room);',
+          '  const raw = JSON.stringify(payloadObj);',
+          '  const CHUNK = 40000;',
+          '  for (let i = 0, idx = 0; i < raw.length; i += CHUNK, idx++) {',
+          '    kept.push([room, idx, raw.slice(i, i + CHUNK)]);',
+          '  }',
+          '  sh.clearContents();',
+          '  if (kept.length) sh.getRange(1, 1, kept.length, 3).setValues(kept);',
+          '}',
+          '',
+          'function writePunchSheet(ss, punchRows) {',
+          '  const sh = getOrCreate(ss, LOG_SHEET);',
+          '  sh.clearContents();',
+          '  const all = [HEADERS].concat(Array.isArray(punchRows) ? punchRows : []);',
+          '  sh.getRange(1, 1, all.length, HEADERS.length).setValues(all);',
+          '  sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");',
+          '  COL_WIDTHS.forEach((w, idx) => sh.setColumnWidth(idx + 1, w));',
+          '  sh.setFrozenRows(1);',
+          '}',
+          '',
+          'function doGet(e) {',
+          '  try {',
+          '    const room = String((e && e.parameter && e.parameter.room) || "").trim();',
+          '    if (!room) return jsonOut({ ok: false, error: "missing room" });',
+          '    const ss = SpreadsheetApp.getActiveSpreadsheet();',
+          '    return jsonOut({ ok: true, payload: readRoom(ss, room) });',
+          '  } catch (err) {',
+          '    return jsonOut({ ok: false, error: String(err) });',
+          '  }',
+          '}',
+          '',
+          'function doPost(e) {',
+          '  const lock = LockService.getScriptLock();',
+          '  lock.waitLock(10000);',
+          '  try {',
+          '    const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");',
+          '    const room = String(body.room || "").trim();',
+          '    if (!room) return jsonOut({ ok: false, error: "missing room" });',
+          '    const ss = SpreadsheetApp.getActiveSpreadsheet();',
+          '    if (body.payload) writeRoom(ss, room, body.payload);',
+          '    if (Array.isArray(body.punchRows)) writePunchSheet(ss, body.punchRows);',
+          '    return jsonOut({ ok: true });',
+          '  } catch (err) {',
+          '    return jsonOut({ ok: false, error: String(err) });',
+          '  } finally {',
+          '    lock.releaseLock();',
+          '  }',
+          '}',
+        ].join('\n');
+
+        function showGasCodeModal() {
+          const root = document.getElementById('modal-root');
+          const close = () => root.replaceChildren();
+          const statusEl = el('div', { class: 'notice notice-ok hidden', style: 'margin-top:8px;' });
+          const modal = el(
+            'div',
+            { class: 'modal-backdrop', onclick: close },
+            el(
+              'div',
+              { class: 'modal-card wide', onclick: (e) => e.stopPropagation() },
+              el('h3', { class: 'modal-title' }, ICONS.sync(16), tr('syncGasTitle')),
+              el('p', { class: 'modal-desc' }, tr('syncGasDesc')),
+              el('textarea', {
+                class: 'textarea',
+                style: 'min-height:220px; margin-top:12px;',
+                readonly: '',
+                value: GOOGLE_APPS_SCRIPT_CODE,
+                onclick: (e) => { try { e.target.select(); } catch {} },
+              }),
+              statusEl,
+              el(
+                'div',
+                { class: 'row', style: 'justify-content:flex-end; margin-top:12px;' },
+                el('button', {
+                  class: 'btn btn-primary btn-sm',
+                  onclick: async () => {
+                    const ok = await copyTextSafe(GOOGLE_APPS_SCRIPT_CODE);
+                    statusEl.className = 'notice ' + (ok ? 'notice-ok' : 'notice-warn');
+                    statusEl.textContent = ok ? tr('expCopied') : tr('expCopyFail');
+                  },
+                }, ICONS.copy(14), tr('syncGasCopyBtn')),
+                el('button', { class: 'btn btn-sm', onclick: close }, tr('close')),
+              ),
+            ),
+          );
+          root.replaceChildren(modal);
+        }
+
+        function buildSyncPill(id) {
+          const meta = getSyncBadgeMeta();
+          return el(
+            'button',
+            {
+              id,
+              type: 'button',
+              class: meta.cls,
+              title: tr('syncOpenSync'),
+              onclick: () => {
+                if (state.syncConfig.endpointUrl && state.syncConfig.code) {
+                  void performCloudSync(true, true);
+                } else {
+                  setTab('people');
+                }
+              },
+            },
+            el('span', { class: 'status-dot ' + meta.dot }),
+            el('span', { 'data-sync-txt': '1' }, meta.label),
+          );
+        }
+
+        function buildSyncCard() {
+          const codeInp = el('input', {
+            class: 'input mono',
+            id: 'sync-code-inp',
+            value: state.syncConfig.code || '',
+            placeholder: tr('syncCodePh'),
+          });
+          const urlInp = el('input', {
+            class: 'input mono',
+            id: 'sync-url-inp',
+            value: state.syncConfig.endpointUrl || '',
+            placeholder: tr('syncUrlPh'),
+          });
+          const autoChk = el('input', {
+            type: 'checkbox',
+            checked: state.syncConfig.autoSync !== false,
+          });
+          const noPhotosChk = el('input', {
+            type: 'checkbox',
+            checked: Boolean(state.syncNoPhotos),
+            onchange: (e) => { state.syncNoPhotos = e.target.checked; },
+          });
+          const pairPasteInp = el('textarea', {
+            class: 'textarea',
+            style: 'min-height:70px;',
+            placeholder: tr('syncPairPh'),
+          });
+          const manualPasteInp = el('textarea', {
+            class: 'textarea',
+            style: 'min-height:92px;',
+            placeholder: tr('syncPastePh'),
+          });
+          const meta = getSyncBadgeMeta();
+
+          const statusNotice =
+            state.syncStatus === 'err' && state.syncLastError
+              ? el('div', { id: 'sync-status-line', class: 'notice notice-err small' }, tr('syncErrPrefix') + state.syncLastError)
+              : state.syncConfig.lastSyncedAt
+                ? el('div', { id: 'sync-status-line', class: 'notice notice-ok small' }, tr('syncLastAt', { t: fmtDateKey(state.syncConfig.lastSyncedAt) + ' ' + fmtTime(state.syncConfig.lastSyncedAt) }))
+                : el('div', { id: 'sync-status-line', class: 'hidden' });
+
+          return el(
+            'div',
+            { class: 'card stack', id: 'sync-card', style: 'gap:12px;' },
+            el(
+              'div',
+              { class: 'row-between' },
+              el('div', {},
+                el('h2', { class: 'card-title' }, ICONS.sync(16), tr('syncTitle')),
+                el('p', { class: 'card-sub' }, tr('syncSub')),
+              ),
+              el('span', { id: 'sync-badge-card', class: meta.cls },
+                el('span', { class: 'status-dot ' + meta.dot }),
+                el('span', { 'data-sync-txt': '1' }, meta.label),
+              ),
+            ),
+
+            // Shared Cipher Code (always visible across all 3 sync tabs)
+            el(
+              'div',
+              { class: 'field' },
+              el('label', {}, tr('syncCodeLbl')),
+              el(
+                'div',
+                { class: 'row' },
+                el('div', { style: 'flex:1; min-width:170px;' }, codeInp),
+                el('button', {
+                  class: 'btn btn-sm',
+                  type: 'button',
+                  onclick: () => {
+                    const c = generateSyncCode();
+                    codeInp.value = c;
+                    state.syncConfig.code = c;
+                    saveJson(KEYS.syncConfig, state.syncConfig);
+                    toast(tr('syncSavedToast'), 'ok');
+                  },
+                }, ICONS.key(14), tr('syncGenBtn')),
+                el('button', {
+                  class: 'btn btn-sm',
+                  type: 'button',
+                  onclick: async () => {
+                    const v = codeInp.value.trim();
+                    if (!v) return toast(tr('syncNeedCode'), 'warn');
+                    const ok = await copyTextSafe(v);
+                    toast(ok ? tr('syncCopied') : tr('expCopyFail'), ok ? 'ok' : 'warn');
+                  },
+                }, ICONS.copy(14), tr('syncCopyBtn')),
+              ),
+            ),
+
+            // Tabs
+            el(
+              'div',
+              { class: 'sync-tabs' },
+              el('button', {
+                class: state.syncTab === 'cloud' ? 'active' : '',
+                onclick: () => { state.syncTab = 'cloud'; render(); },
+              }, tr('syncTabCloud')),
+              el('button', {
+                class: state.syncTab === 'pair' ? 'active' : '',
+                onclick: () => { state.syncTab = 'pair'; render(); },
+              }, tr('syncTabPair')),
+              el('button', {
+                class: state.syncTab === 'manual' ? 'active' : '',
+                onclick: () => { state.syncTab = 'manual'; render(); },
+              }, tr('syncTabManual')),
+            ),
+
+            // Tab 1: Auto Cloud Sync
+            state.syncTab === 'cloud'
+              ? el(
+                  'div',
+                  { class: 'sync-subbox' },
+                  el(
+                    'div',
+                    { class: 'field' },
+                    el('label', {}, tr('syncUrlLbl')),
+                    urlInp,
+                    el('span', { class: 'tiny muted' }, tr('syncUrlHint')),
+                  ),
+                  el('label', { class: 'row small', style: 'cursor:pointer;' }, autoChk, el('span', {}, tr('syncAutoLbl'))),
+                  el(
+                    'div',
+                    { class: 'row' },
+                    el('button', {
+                      class: 'btn btn-primary btn-sm',
+                      type: 'button',
+                      onclick: () => {
+                        state.syncConfig.code = codeInp.value.trim();
+                        state.syncConfig.endpointUrl = normalizeSyncUrl(urlInp.value);
+                        state.syncConfig.autoSync = autoChk.checked;
+                        saveJson(KEYS.syncConfig, state.syncConfig);
+                        toast(tr('syncSavedToast'), 'ok');
+                        void performCloudSync(true, true);
+                      },
+                    }, ICONS.sync(14), tr('syncSaveBtn')),
+                    el('button', {
+                      class: 'btn btn-sm',
+                      type: 'button',
+                      onclick: showGasCodeModal,
+                    }, tr('syncGasBtn')),
+                    state.syncConfig.endpointUrl
+                      ? el('button', {
+                          class: 'btn btn-danger btn-sm',
+                          type: 'button',
+                          onclick: () => {
+                            state.syncConfig.endpointUrl = '';
+                            state.syncStatus = 'off';
+                            state.syncLastError = '';
+                            saveJson(KEYS.syncConfig, state.syncConfig);
+                            render();
+                          },
+                        }, tr('syncClearUrlBtn'))
+                      : null,
+                  ),
+                )
+              : null,
+
+            // Tab 2: Quick Pairing Code for Phones 2-5
+            state.syncTab === 'pair'
+              ? el(
+                  'div',
+                  { class: 'sync-subbox' },
+                  el('strong', { style: 'font-size:13px;' }, tr('syncPairTitle')),
+                  el('span', { class: 'tiny muted' }, tr('syncPairSub')),
+                  el('button', {
+                    class: 'btn btn-primary btn-sm',
+                    type: 'button',
+                    onclick: async () => {
+                      const c = codeInp.value.trim();
+                      if (c.length < 4) return toast(tr('syncNeedCode'), 'warn');
+                      state.syncConfig.code = c;
+                      saveJson(KEYS.syncConfig, state.syncConfig);
+                      const pair = buildPairCode();
+                      const ok = await copyTextSafe(pair);
+                      if (ok) toast(tr('syncCopied'), 'ok');
+                      if (isMobileBrowser() || !ok) {
+                        showExportModal({
+                          title: tr('syncCopyPairBtn'),
+                          hint: tr('syncPairSub'),
+                          shareText: pair,
+                          copyText: pair,
+                          previewText: pair,
+                          shareLabel: state.prefs.lang === 'ar' ? 'مشاركة / إرسال كود الربط' : 'Share / Send Pairing Code',
+                          copyLabel: tr('syncCopyPairBtn'),
+                        });
+                      }
+                    },
+                  }, ICONS.copy(14), tr('syncCopyPairBtn')),
+                  pairPasteInp,
+                  el('button', {
+                    class: 'btn btn-success btn-sm',
+                    type: 'button',
+                    onclick: () => {
+                      const parsed = parsePairCode(pairPasteInp.value);
+                      if (!parsed) return toast(tr('syncPairInvalid'), 'err');
+                      state.syncConfig.code = parsed.code;
+                      state.syncConfig.endpointUrl = parsed.url;
+                      state.syncConfig.autoSync = true;
+                      saveJson(KEYS.syncConfig, state.syncConfig);
+                      toast(tr('syncPairApplied'), 'ok');
+                      render();
+                      if (parsed.url) void performCloudSync(true, true);
+                    },
+                  }, tr('syncApplyPairBtn')),
+                )
+              : null,
+
+            // Tab 3: Offline Manual Encrypted Sync (WhatsApp)
+            state.syncTab === 'manual'
+              ? el(
+                  'div',
+                  { class: 'sync-subbox' },
+                  el('strong', { style: 'font-size:13px;' }, tr('syncManualTitle')),
+                  el('span', { class: 'tiny muted' }, tr('syncManualSub')),
+                  el('label', { class: 'row small', style: 'cursor:pointer;' }, noPhotosChk, el('span', {}, tr('syncNoPhotosLbl'))),
+                  el('button', {
+                    class: 'btn btn-primary btn-sm',
+                    type: 'button',
+                    onclick: async () => {
+                      const c = codeInp.value.trim();
+                      if (c.length < 4) return toast(tr('syncNeedCode'), 'warn');
+                      state.syncConfig.code = c;
+                      saveJson(KEYS.syncConfig, state.syncConfig);
+                      try {
+                        const payload = buildSyncPayload({ stripPhotos: state.syncNoPhotos });
+                        const env = await encryptWithCode(payload, c);
+                        const token = 'HUDOORI-DATA:' + bytesToBase64(new TextEncoder().encode(JSON.stringify(env)));
+                        const blob = new Blob([token], { type: 'text/plain;charset=utf-8' });
+                        showExportModal({
+                          title: tr('syncCodeReadyTitle'),
+                          hint: tr('syncCodeReadyHint'),
+                          blob,
+                          filename: 'hudoori-sync-' + fmtDateKey(Date.now()) + '.txt',
+                          shareText: token,
+                          copyText: token,
+                          previewText: token,
+                          shareLabel: state.prefs.lang === 'ar' ? 'إرسال عبر واتساب / مشاركة الكود' : 'Send via WhatsApp / Share Code',
+                          copyLabel: state.prefs.lang === 'ar' ? 'نسخ الكود المشفّر' : 'Copy Encrypted Code',
+                          blobLabel: state.prefs.lang === 'ar' ? 'تنزيل ملف الكود (.txt)' : 'Download Code File (.txt)',
+                        });
+                      } catch (err) {
+                        toast(tr('syncErrPrefix') + (err && err.message ? err.message : err), 'err');
+                      }
+                    },
+                  }, ICONS.share(14), tr('syncMakeCodeBtn')),
+                  manualPasteInp,
+                  el('button', {
+                    class: 'btn btn-success btn-sm',
+                    type: 'button',
+                    onclick: async () => {
+                      const c = codeInp.value.trim();
+                      if (c.length < 4) return toast(tr('syncNeedCode'), 'warn');
+                      state.syncConfig.code = c;
+                      saveJson(KEYS.syncConfig, state.syncConfig);
+                      const raw = manualPasteInp.value.trim();
+                      if (!raw.startsWith('HUDOORI-DATA:')) return toast(tr('syncDecryptFail'), 'err');
+                      try {
+                        const envStr = new TextDecoder().decode(base64ToBytes(raw.slice('HUDOORI-DATA:'.length).trim()));
+                        const env = JSON.parse(envStr);
+                        const obj = await decryptWithCode(env, c);
+                        const res = mergeSyncedState(obj);
+                        manualPasteInp.value = '';
+                        toast(
+                          res.addedPunches || res.addedEmps || res.addedDevs
+                            ? tr('syncOkMerged', { p: res.addedPunches, e: res.addedEmps, d: res.addedDevs })
+                            : tr('syncOkSame'),
+                          'ok',
+                        );
+                        render();
+                      } catch {
+                        toast(tr('syncDecryptFail'), 'err');
+                      }
+                    },
+                  }, tr('syncMergeBtn')),
+                )
+              : null,
+
+            statusNotice,
+          );
         }
 
         function setTab(next) {
@@ -2241,7 +3577,10 @@
                     if (!state.unlocked) { toast(tr('adminRequired'), 'warn'); return; }
                     showConfirmModal(tr('clearLogTitle'), tr('clearLogDesc'), () => {
                       state.punches = [];
+                      state.syncMeta.clearedAt = Date.now();
                       saveJson(KEYS.punches, []);
+                      saveJson(KEYS.syncMeta, state.syncMeta);
+                      scheduleSyncPush();
                       render();
                     }, tr('clearLog'));
                   },
@@ -2464,6 +3803,7 @@
                     saveJson(KEYS.devices, state.devices);
                     saveJson(KEYS.pendingRequests, state.pendingRequests);
                     toast(tr('backupRestored'), 'ok');
+                    scheduleSyncPush();
                     render();
                   } else {
                     toast(tr('backupInvalid'), 'err');
@@ -2506,17 +3846,24 @@
                 el('button', {
                   class: 'btn btn-sm',
                   onclick: () => {
-                    const blob = new Blob([
-                      JSON.stringify({
-                        employees: state.employees,
-                        punches: state.punches,
-                        settings: state.settings,
-                        devices: state.devices,
-                        pendingRequests: state.pendingRequests,
-                      }, null, 2),
-                    ], { type: 'application/json' });
+                    const jsonText = JSON.stringify({
+                      employees: state.employees,
+                      punches: state.punches,
+                      settings: state.settings,
+                      devices: state.devices,
+                      pendingRequests: state.pendingRequests,
+                    }, null, 2);
+                    const blob = new Blob([jsonText], { type: 'application/json' });
                     const filename = 'hudoori-backup-' + fmtDateKey(Date.now()) + '.json';
-                    void saveOrShareBlob(blob, filename, 'application/json');
+                    void saveOrShareBlob(blob, filename, 'application/json', {
+                      shareText: jsonText,
+                      copyText: jsonText,
+                      previewText: jsonText,
+                      shareLabel: tr('expShareJsonBtn'),
+                      copyLabel: tr('expCopyJsonBtn'),
+                      blobLabel: tr('expBlobJsonBtn'),
+                      dataLabel: tr('expDataJsonBtn'),
+                    });
                   },
                 }, tr('backupOut')),
                 el('button', { class: 'btn btn-sm', onclick: () => backupInp.click() }, tr('backupIn')),
@@ -2524,6 +3871,9 @@
                 el('button', { class: 'btn btn-danger btn-sm', onclick: () => { stopEnrollCamera(); state.unlocked = false; render(); } }, tr('lockNow')),
               ),
             ),
+
+            // Multi-Device Sync & Cipher Code Card
+            buildSyncCard(),
 
             // Authorized Devices & Admin Confirmation Queue (Max 5)
             el(
@@ -2543,7 +3893,10 @@
                   checked: state.settings.requireAuthorizedDevice,
                   onchange: (e) => {
                     state.settings.requireAuthorizedDevice = e.target.checked;
+                    state.syncMeta.settingsUpdatedAt = Date.now();
                     saveJson(KEYS.settings, state.settings);
+                    saveJson(KEYS.syncMeta, state.syncMeta);
+                    scheduleSyncPush();
                     render();
                   },
                 }),
@@ -2603,12 +3956,16 @@
                       boundClientHash: null,
                       clientCode: null,
                       addedAt: Date.now(),
+                      updatedAt: Date.now(),
                       lastUsedAt: null,
                     });
                     state.settings.requireAuthorizedDevice = true;
+                    state.syncMeta.settingsUpdatedAt = Date.now();
                     saveJson(KEYS.devices, state.devices);
                     saveJson(KEYS.settings, state.settings);
+                    saveJson(KEYS.syncMeta, state.syncMeta);
                     toast(tr('approvedToast'), 'ok');
+                    scheduleSyncPush();
                     render();
                   },
                 }, tr('addDevBtn')),
@@ -2643,7 +4000,9 @@
                             class: 'btn btn-xs',
                             onclick: () => {
                               d.active = !d.active;
+                              d.updatedAt = Date.now();
                               saveJson(KEYS.devices, state.devices);
+                              scheduleSyncPush();
                               render();
                             },
                           }, d.active ? tr('devPause') : tr('devEnable')),
@@ -2657,7 +4016,9 @@
                                     () => {
                                       d.boundClientHash = null;
                                       d.clientCode = null;
+                                      d.updatedAt = Date.now();
                                       saveJson(KEYS.devices, state.devices);
+                                      scheduleSyncPush();
                                       render();
                                     },
                                     tr('devUnbind'),
@@ -2674,6 +4035,7 @@
                                 () => {
                                   state.devices = state.devices.filter((x) => x.id !== d.id);
                                   saveJson(KEYS.devices, state.devices);
+                                  scheduleSyncPush();
                                   render();
                                 },
                                 tr('del'),
@@ -2749,15 +4111,18 @@
                       (e) => e.id.toLowerCase() === id.toLowerCase() && (!editing || e.id.toLowerCase() !== editing.id.toLowerCase()),
                     );
                     if (dupId) return toast(tr('dupIdErr') + dupId.firstName, 'err');
-                    const obj = { id, firstName: name, department: dept, faceDescriptor: desc, photoDataUrl: photo };
+                    const obj = { id, firstName: name, department: dept, faceDescriptor: desc, photoDataUrl: photo, updatedAt: Date.now() };
+                    delete state.syncMeta.deletedEmployeeIds[id.toLowerCase()];
                     if (editing) state.employees = state.employees.map((e) => (e.id === editing.id ? obj : e));
                     else state.employees.unshift(obj);
                     saveJson(KEYS.employees, state.employees);
+                    saveJson(KEYS.syncMeta, state.syncMeta);
                     state.editingId = null;
                     state.enrollDescriptor = null;
                     state.enrollPhoto = '';
                     state.enrollMsg = null;
                     toast(tr('empSaved'), 'ok');
+                    scheduleSyncPush();
                     render();
                   },
                 }, editing ? tr('updateEmp') : tr('saveEmp')),
@@ -2826,8 +4191,11 @@
                               tr('delEmpTitle'),
                               tr('delEmpDesc', { name: emp.firstName, id: emp.id }),
                               () => {
+                                state.syncMeta.deletedEmployeeIds[emp.id.toLowerCase()] = Date.now();
                                 state.employees = state.employees.filter((e) => e.id !== emp.id);
                                 saveJson(KEYS.employees, state.employees);
+                                saveJson(KEYS.syncMeta, state.syncMeta);
+                                scheduleSyncPush();
                                 render();
                               },
                               tr('del'),
@@ -2858,7 +4226,10 @@
                     state.settings.duplicateThreshold = Number(dupInp.value) || 0.5;
                     state.settings.cooldownMinutes = Math.max(1, Number(cdInp.value) || 5);
                     state.settings.alwaysPlayChime = chimeChk.checked;
+                    state.syncMeta.settingsUpdatedAt = Date.now();
                     saveJson(KEYS.settings, state.settings);
+                    saveJson(KEYS.syncMeta, state.syncMeta);
+                    scheduleSyncPush();
                     toast(tr('settingsSaved'), 'ok');
                   },
                 }, tr('saveSettings')),
@@ -2955,6 +4326,7 @@
                 'div',
                 {},
                 buildBrand(),
+                el('div', { style: 'margin-top:8px;' }, buildSyncPill('sync-badge-side')),
                 el('p', { class: 'brand-sub' }, tr('brandSub')),
                 el(
                   'nav',
@@ -2976,6 +4348,7 @@
               el(
                 'div',
                 { class: 'row', style: 'gap:6px;' },
+                buildSyncPill('sync-badge-mobile'),
                 el('button', {
                   class: 'btn btn-xs',
                   title: tr('testVoice'),
@@ -3023,9 +4396,22 @@
           if (clk) clk.textContent = fmtTime(Date.now());
         }, 1000);
 
-        // Ensure stream resumes cleanly when user returns to browser tab
+        // Background Auto-Sync Poll (every 12s when configured & visible)
+        setInterval(() => {
+          if (document.hidden) return;
+          if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
+            void performCloudSync(false, false);
+          }
+        }, 12000);
+
+        // Ensure stream resumes cleanly & sync when user returns to browser tab / app
         document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) ensureVideoAttached();
+          if (!document.hidden) {
+            ensureVideoAttached();
+            if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
+              void performCloudSync(false, false);
+            }
+          }
         });
 
         // Boot: compute deterministic SHA-256 clientHash & 6-char device code
@@ -3033,6 +4419,9 @@
           state.clientHash = h;
           state.clientCode = h.slice(0, 6).toUpperCase();
           render();
+          if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
+            void performCloudSync(false, false);
+          }
         });
         render();
       })();
