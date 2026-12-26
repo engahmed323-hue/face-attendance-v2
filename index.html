@@ -679,6 +679,7 @@
             syncNeedCode: 'أدخل شفرة الربط المشتركة أولاً (4 أحرف على الأقل).',
             syncNeedUrl: 'أدخل رابط المزامنة السحابي أو استخدم تبويب «كود مشفّر (واتساب)».',
             syncBadUrl: 'الرابط غير صالح — يجب أن يبدأ بـ https://',
+            syncSheetUrlErr: 'هذا رابط Google Sheet / CSV للقراءة فقط ولا يصلح للمزامنة. يجب استخدام رابط تطبيق الويب من داخل نافذة «برمجة التطبيقات» (نشر ← نشر جديد ← تطبيق ويب) والذي يبدأ بـ https://script.google.com/macros/s/.../exec',
             syncOkMerged: 'تمت المزامنة: +{p} بصمة، +{e} موظف، +{d} جهاز.',
             syncOkSame: 'تمت المزامنة — جميع الأجهزة محدّثة.',
             syncErrPrefix: 'تعذّرت المزامنة: ',
@@ -698,7 +699,7 @@
             syncMergeBtn: 'فك التشفير ودمج البيانات',
             syncDecryptFail: 'تعذّر فك التشفير — تأكد من مطابقة «شفرة الربط» وصحة الكود.',
             syncGasTitle: 'كود Google Apps Script للمزامنة + شيت Excel حي',
-            syncGasDesc: '١) أنشئ Google Sheet جديد  ٢) افتح Extensions ← Apps Script  ٣) الصق الكود واحفظه  ٤) Deploy ← New deployment ← Web app (Who has access: Anyone)  ٥) انسخ الرابط وضعه في خانة «رابط السحابة».',
+            syncGasDesc: '١) من داخل شيت Google: الإضافات ← برمجة التطبيقات  ٢) الصق الكود واضغط حفظ  ٣) من داخل نافذة برمجة التطبيقات نفسها اضغط الزر الأزرق «نشر» ← «نشر جديد» ← اختر النوع «تطبيق ويب»  ٤) التنفيذ كـ: أنا · من لديه حق الوصول: أي شخص  ٥) اضغط «نشر» ثم وافق على الأذونات وانسخ رابط تطبيق الويب (يبدأ بـ script.google.com/macros/s/.../exec) — لا تستخدم «ملف ← مشاركة ← النشر على الويب (.csv)».',
             syncGasCopyBtn: 'نسخ الكود بالكامل',
             syncOpenSync: 'فتح إعدادات المزامنة',
             syncNoDataExport: 'لا توجد بيانات لإنشاء الكود.',
@@ -824,7 +825,7 @@
             // Auth & People
             lockTitle: 'People Management Locked',
             setupTitle: 'Set Initial Admin Password',
-            setupSub: 'Stored hashed (1234) to protect staff, devices, and settings.',
+            setupSub: 'Stored hashed (SHA-256) to protect staff, devices, and settings.',
             lockSub: 'Enter the admin password to manage staff and approve devices.',
             pwPh: 'Password',
             saveAndUnlock: 'Save & Unlock',
@@ -933,6 +934,7 @@
             syncNeedCode: 'Enter a shared Sync Code first (min 4 chars).',
             syncNeedUrl: 'Enter a cloud endpoint URL or use the Encrypted Code tab.',
             syncBadUrl: 'Invalid URL — must start with https://',
+            syncSheetUrlErr: 'This is a read-only Google Sheet / CSV URL. Copy the Web App URL from inside Apps Script (Deploy -> New deployment -> Web app) starting with https://script.google.com/macros/s/.../exec',
             syncOkMerged: 'Synced: +{p} punches, +{e} staff, +{d} devices.',
             syncOkSame: 'Synced — all devices are up to date.',
             syncErrPrefix: 'Sync failed: ',
@@ -952,7 +954,7 @@
             syncMergeBtn: 'Decrypt & Merge Data',
             syncDecryptFail: 'Decryption failed — check that the Sync Code matches.',
             syncGasTitle: 'Google Apps Script Sync + Live Google Sheet',
-            syncGasDesc: '1) Create a Google Sheet  2) Extensions -> Apps Script  3) Paste & Save  4) Deploy -> New deployment -> Web app (Who has access: Anyone)  5) Paste the URL into Cloud Endpoint.',
+            syncGasDesc: '1) Inside Google Sheets: Extensions -> Apps Script  2) Paste code & Save  3) Inside Apps Script click Deploy -> New deployment -> Web app  4) Execute as: Me · Who has access: Anyone  5) Authorize and copy the Web app URL (script.google.com/macros/s/.../exec) — do NOT use File -> Share -> Publish to web (.csv).',
             syncGasCopyBtn: 'Copy Full Script',
             syncOpenSync: 'Open Sync Settings',
             syncNoDataExport: 'No data to export.',
@@ -2556,6 +2558,13 @@
           }
           if (!/^https:\/\//i.test(url)) {
             if (manualFeedback) toast(tr('syncBadUrl'), 'err');
+            return;
+          }
+          if (/docs\.google\.com\/spreadsheets/i.test(url) || /script\.google\.com\/.*\/dev(\?|$)/i.test(url)) {
+            state.syncStatus = 'err';
+            state.syncLastError = tr('syncSheetUrlErr');
+            updateSyncIndicatorsOnly();
+            if (manualFeedback) toast(tr('syncSheetUrlErr'), 'err');
             return;
           }
           if (state.syncBusy) return;
