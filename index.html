@@ -439,6 +439,7 @@
           passwordDeviceHash: 'hudoori_html_pw_device_hash_v2',
           clientId: 'hudoori_html_client_id_v2',
           thisImei: 'hudoori_html_device_imei_v2',
+          thisDeviceName: 'hudoori_html_device_name_v2',
           syncConfig: 'hudoori_html_sync_config_v2',
           syncMeta: 'hudoori_html_sync_meta_v2',
         };
@@ -683,6 +684,8 @@
             syncOkMerged: 'تمت المزامنة: +{p} بصمة، +{e} موظف، +{d} جهاز.',
             syncOkSame: 'تمت المزامنة — جميع الأجهزة محدّثة.',
             syncErrPrefix: 'تعذّرت المزامنة: ',
+            syncFailedFetchHint: 'فشل الاتصال بالرابط (Failed to fetch). تأكد من: ١) «من لديه حق الوصول: أي شخص (Anyone)» في إعدادات نشر تطبيق الويب (ليس أنا فقط)  ٢) عدم وجود خطأ في الرابط (اضغط زر «فحص الرابط» بالأسفل وتأكد أنه يعرض {"ok":true,...} وليس صفحة تسجيل دخول Google أو 404)  ٣) الاتصال بالإنترنت.',
+            syncTestUrlBtn: 'فحص الرابط',
             syncLastAt: 'آخر مزامنة: {t}',
             syncPairTitle: 'نقل إعدادات الربط للهاتف الآخر بضغطة واحدة',
             syncPairSub: 'انسخ هذا الكود والصقه في الأجهزة الأخرى (أو الصق كوداً من جهاز الإدارة لربط هذا الهاتف فوراً).',
@@ -938,6 +941,8 @@
             syncOkMerged: 'Synced: +{p} punches, +{e} staff, +{d} devices.',
             syncOkSame: 'Synced — all devices are up to date.',
             syncErrPrefix: 'Sync failed: ',
+            syncFailedFetchHint: 'Network/CORS error (Failed to fetch). Check: 1) In Apps Script deployment, set "Who has access: Anyone" (not Only myself)  2) Tap "Test URL" below and verify it displays {"ok":true,...} instead of Google Sign-In or 404  3) Check internet connection.',
+            syncTestUrlBtn: 'Test URL',
             syncLastAt: 'Last sync: {t}',
             syncPairTitle: 'Link Another Phone in One Paste',
             syncPairSub: 'Copy this pairing code and paste it onto phones 2–5 (or paste an admin code here).',
@@ -1035,6 +1040,7 @@
           devices: loadJson(KEYS.devices, []),
           pendingRequests: loadJson(KEYS.pendingRequests, []),
           thisImei: localStorage.getItem(KEYS.thisImei) || '',
+          thisDeviceName: localStorage.getItem(KEYS.thisDeviceName) || '',
           clientHash: '',
           clientCode: '------',
           editingImei: false,
@@ -1438,7 +1444,9 @@
             return true;
           }
           // Create or update pending request awaiting admin approval
-          const label = String(rawLabel || '').trim() || (existing ? existing.label : 'Mobile Kiosk');
+          const label = String(rawLabel || '').trim() || (existing ? existing.label : (state.thisDeviceName || 'Mobile Kiosk'));
+          state.thisDeviceName = label;
+          try { localStorage.setItem(KEYS.thisDeviceName, label); } catch {}
           state.pendingRequests = state.pendingRequests.filter(
             (r) => r.imei !== imei && r.clientHash !== state.clientHash,
           );
@@ -1789,6 +1797,15 @@
             (p) => p.employeeId.toLowerCase() === emp.id.toLowerCase() && p.dateKey === todayKey,
           ).length;
           const type = todayCount % 2 === 0 ? 'in' : 'out';
+          const fallbackLabel = (() => {
+            if (devCheck.label) return devCheck.label;
+            const byImei = state.thisImei ? state.devices.find((d) => d.imei === state.thisImei) : null;
+            if (byImei && byImei.label) return byImei.label;
+            const byPending = state.pendingRequests.find((r) => r.clientHash === state.clientHash);
+            if (byPending && byPending.label) return byPending.label;
+            if (state.thisDeviceName) return state.thisDeviceName;
+            return '#' + (state.clientCode || 'DEVICE');
+          })();
           const rec = {
             id: 'p-' + now + '-' + Math.random().toString(36).slice(2, 6),
             employeeId: emp.id,
@@ -1799,7 +1816,7 @@
             weekdayEn: WEEKDAYS[new Date(now).getDay()],
             type,
             method,
-            deviceLabel: devCheck.label || '',
+            deviceLabel: fallbackLabel,
           };
           state.punches.unshift(rec);
           saveJson(KEYS.punches, state.punches);
@@ -1823,10 +1840,18 @@
               ' · ' +
               emp.department +
               ' · ' +
-              (method === 'face' ? tr('methodFace') : tr('methodManual')),
+              (method === 'face' ? tr('methodFace') : tr('methodManual')) +
+              (fallbackLabel ? ' · ' + fallbackLabel : ''),
           };
           if (fromLiveLoop) refreshKioskDynamicPanels();
           else render();
+        }
+
+        function combineDevices(inDev, outDev) {
+          const a = String(inDev || '').trim();
+          const b = String(outDev || '').trim();
+          if (a && b && a !== b) return a + ' / ' + b;
+          return a || b || '';
         }
 
         function buildSessions(punchesList) {
@@ -1852,6 +1877,7 @@
                     punchIn: fmtTime(currentIn.timestamp),
                     punchOut: '',
                     totalTime: '',
+                    device: combineDevices(currentIn.deviceLabel, ''),
                     open: true,
                   });
                 }
@@ -1866,6 +1892,7 @@
                   punchIn: fmtTime(currentIn.timestamp),
                   punchOut: fmtTime(p.timestamp),
                   totalTime: fmtDuration(p.timestamp - currentIn.timestamp),
+                  device: combineDevices(currentIn.deviceLabel, p.deviceLabel),
                   open: false,
                 });
                 currentIn = null;
@@ -1879,6 +1906,7 @@
                   punchIn: '',
                   punchOut: fmtTime(p.timestamp),
                   totalTime: '',
+                  device: combineDevices('', p.deviceLabel),
                   open: false,
                 });
               }
@@ -1893,6 +1921,7 @@
                 punchIn: fmtTime(currentIn.timestamp),
                 punchOut: '',
                 totalTime: '',
+                device: combineDevices(currentIn.deviceLabel, ''),
                 open: true,
               });
             }
@@ -2184,6 +2213,7 @@
             'Punch In',
             'Punch Out',
             'Total Time',
+            'Device',
           ];
           const bodyRows = rows.map((r) => [
             r.employeeId,
@@ -2194,6 +2224,7 @@
             r.punchIn,
             r.punchOut,
             r.totalTime,
+            r.device || '',
           ]);
           const filename = 'hudoori-punch-list-' + fmtDateKey(Date.now()) + '.xlsx';
           const csvNoBom = buildDelimitedText(header, bodyRows, ',', false);
@@ -2218,7 +2249,7 @@
           try {
             const aoa = [header, ...bodyRows];
             const ws = window.XLSX.utils.aoa_to_sheet(aoa);
-            const minWidths = [14, 22, 18, 13, 12, 11, 11, 12];
+            const minWidths = [14, 22, 18, 13, 12, 11, 11, 12, 18];
             ws['!cols'] = header.map((h, colIdx) => {
               let maxLen = String(h).length;
               for (const row of bodyRows) {
@@ -2232,7 +2263,7 @@
               return { wch: Math.min(50, Math.max(minWidths[colIdx] || 12, Math.ceil(maxLen) + 4)) };
             });
             ws['!rows'] = aoa.map((_r, idx) => ({ hpt: idx === 0 ? 24 : 20 }));
-            ws['!autofilter'] = { ref: 'A1:H' + aoa.length };
+            ws['!autofilter'] = { ref: 'A1:I' + aoa.length };
             const wb = window.XLSX.utils.book_new();
             window.XLSX.utils.book_append_sheet(wb, ws, 'punch list');
             const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -2575,10 +2606,14 @@
             const kind = detectEndpointKind(url);
             let remoteEnvelope = null;
 
-            // 1) PULL
+            // 1) PULL (avoid cache:'no-store' so browsers never trigger CORS preflight OPTIONS on Google Apps Script)
             if (kind === 'firebase') {
               const cleanBase = url.replace(/\.json$/i, '');
-              const res = await fetch(cleanBase + '/hudoori_sync/' + room + '.json', { method: 'GET', cache: 'no-store' });
+              const res = await fetch(cleanBase + '/hudoori_sync/' + room + '.json?t=' + Date.now(), {
+                method: 'GET',
+                mode: 'cors',
+                redirect: 'follow',
+              });
               if (!res.ok) throw new Error('HTTP ' + res.status);
               const data = await res.json();
               if (data && data.ct) remoteEnvelope = data;
@@ -2586,7 +2621,8 @@
               const sep = url.includes('?') ? '&' : '?';
               const res = await fetch(url + sep + 'action=pull&room=' + encodeURIComponent(room) + '&t=' + Date.now(), {
                 method: 'GET',
-                cache: 'no-store',
+                mode: 'cors',
+                redirect: 'follow',
               });
               if (!res.ok) throw new Error('HTTP ' + res.status);
               const data = await res.json();
@@ -2594,7 +2630,11 @@
               if (data && data.payload && data.payload.ct) remoteEnvelope = data.payload;
             } else {
               const sep = url.includes('?') ? '&' : '?';
-              const res = await fetch(url + sep + 'room=' + encodeURIComponent(room), { method: 'GET', cache: 'no-store' });
+              const res = await fetch(url + sep + 'room=' + encodeURIComponent(room) + '&t=' + Date.now(), {
+                method: 'GET',
+                mode: 'cors',
+                redirect: 'follow',
+              });
               if (!res.ok) throw new Error('HTTP ' + res.status);
               const data = await res.json();
               if (data && data.payload && data.payload.ct) remoteEnvelope = data.payload;
@@ -2609,12 +2649,16 @@
 
             // 2) PUSH (always on manual sync or local mutations or if remote was empty)
             if (shouldPush || !remoteEnvelope) {
-              const payloadObj = buildSyncPayload({ stripPhotos: false });
+              let payloadObj = buildSyncPayload({ stripPhotos: false });
+              if (JSON.stringify(payloadObj).length > 350000) {
+                payloadObj = buildSyncPayload({ stripPhotos: true });
+              }
               const encrypted = await encryptWithCode(payloadObj, code);
               if (kind === 'firebase') {
                 const cleanBase = url.replace(/\.json$/i, '');
                 const putRes = await fetch(cleanBase + '/hudoori_sync/' + room + '.json', {
                   method: 'PUT',
+                  mode: 'cors',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(Object.assign({}, encrypted, { updatedAt: Date.now() })),
                 });
@@ -2629,10 +2673,13 @@
                   r.punchIn,
                   r.punchOut,
                   r.totalTime,
+                  r.device || '',
                 ]);
                 // text/plain avoids CORS preflight OPTIONS failure on Google Apps Script / WebViews
                 const postRes = await fetch(url, {
                   method: 'POST',
+                  mode: 'cors',
+                  redirect: 'follow',
                   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                   body: JSON.stringify({
                     action: 'push',
@@ -2647,6 +2694,8 @@
               } else {
                 const putRes = await fetch(url, {
                   method: 'POST',
+                  mode: 'cors',
+                  redirect: 'follow',
                   headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                   body: JSON.stringify({ room, payload: encrypted }),
                 });
@@ -2679,8 +2728,11 @@
             }
           } catch (err) {
             state.syncStatus = 'err';
-            state.syncLastError = err && err.message ? err.message : String(err);
-            if (manualFeedback) toast(tr('syncErrPrefix') + state.syncLastError, 'err');
+            const rawMsg = err && err.message ? err.message : String(err);
+            state.syncLastError = /failed to fetch|networkerror|load failed/i.test(rawMsg)
+              ? tr('syncFailedFetchHint')
+              : rawMsg;
+            if (manualFeedback) toast(tr('syncErrPrefix') + rawMsg, 'err');
           } finally {
             state.syncBusy = false;
             updateSyncIndicatorsOnly();
@@ -2713,8 +2765,8 @@
           '// Hudoori Free Cloud Sync + Auto-Sized Google Sheet (punch list)',
           'const STATE_SHEET = "_hudoori_sync";',
           'const LOG_SHEET = "punch list";',
-          'const HEADERS = ["Employee ID","First Name","Department","Date","Weekday","Punch In","Punch Out","Total Time"];',
-          'const COL_WIDTHS = [120, 190, 155, 110, 105, 95, 95, 100];',
+          'const HEADERS = ["Employee ID","First Name","Department","Date","Weekday","Punch In","Punch Out","Total Time","Device"];',
+          'const COL_WIDTHS = [120, 190, 155, 110, 105, 95, 95, 100, 150];',
           '',
           'function jsonOut(obj) {',
           '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
@@ -2744,7 +2796,11 @@
           '    kept.push([room, idx, raw.slice(i, i + CHUNK)]);',
           '  }',
           '  sh.clearContents();',
-          '  if (kept.length) sh.getRange(1, 1, kept.length, 3).setValues(kept);',
+          '  if (kept.length) {',
+          '    const rng = sh.getRange(1, 1, kept.length, 3);',
+          '    rng.setNumberFormat("@");',
+          '    rng.setValues(kept);',
+          '  }',
           '}',
           '',
           'function writePunchSheet(ss, punchRows) {',
@@ -2988,6 +3044,15 @@
                       type: 'button',
                       onclick: showGasCodeModal,
                     }, tr('syncGasBtn')),
+                    state.syncConfig.endpointUrl && /^https:\/\//i.test(state.syncConfig.endpointUrl)
+                      ? el('a', {
+                          class: 'btn btn-sm',
+                          href: normalizeSyncUrl(state.syncConfig.endpointUrl) + (state.syncConfig.endpointUrl.includes('?') ? '&' : '?') + 'action=pull&room=test',
+                          target: '_blank',
+                          rel: 'noopener',
+                          style: 'text-decoration:none;',
+                        }, tr('syncTestUrlBtn'))
+                      : null,
                     state.syncConfig.endpointUrl
                       ? el('button', {
                           class: 'btn btn-danger btn-sm',
@@ -3256,7 +3321,7 @@
                   el(
                     'div',
                     { class: 'muted tiny' },
-                    p.employeeId + ' · ' + p.department + ' · ' + (p.method === 'face' ? tr('methodFace') : tr('methodManual')),
+                    p.employeeId + ' · ' + p.department + ' · ' + (p.method === 'face' ? tr('methodFace') : tr('methodManual')) + (p.deviceLabel ? ' · ' + p.deviceLabel : ''),
                   ),
                 ),
                 el(
@@ -3550,7 +3615,7 @@
             if (state.logFrom && r.date < state.logFrom) return false;
             if (state.logTo && r.date > state.logTo) return false;
             if (state.logDept && r.department !== state.logDept) return false;
-            if (q && !(r.employeeId + ' ' + r.firstName + ' ' + r.department).toLowerCase().includes(q)) return false;
+            if (q && !(r.employeeId + ' ' + r.firstName + ' ' + r.department + ' ' + (r.device || '')).toLowerCase().includes(q)) return false;
             return true;
           });
 
@@ -3640,7 +3705,7 @@
                       'thead',
                       {},
                       el('tr', {},
-                        ['Employee ID', 'First Name', 'Department', 'Date', 'Weekday', 'Punch In', 'Punch Out', 'Total Time'].map((h) => el('th', {}, h)),
+                        ['Employee ID', 'First Name', 'Department', 'Date', 'Weekday', 'Punch In', 'Punch Out', 'Total Time', 'Device'].map((h) => el('th', {}, h)),
                       ),
                     ),
                     el(
@@ -3656,6 +3721,7 @@
                           el('td', { class: 'mono' }, r.punchIn || '—'),
                           el('td', { class: 'mono' }, r.punchOut || el('span', { class: 'tag tag-warn' }, tr('stillOpen'))),
                           el('td', { class: 'mono' }, r.totalTime || '—'),
+                          el('td', {}, r.device || '—'),
                         ),
                       ),
                     ),
