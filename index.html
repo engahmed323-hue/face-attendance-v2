@@ -1040,7 +1040,7 @@
           editingImei: false,
           showKeypad: false,
           manualInputVal: '',
-          unlocked: false,
+          unlocked: true,
           modelsLoaded: false,
           modelsLoading: false,
           modelsProgress: 0,
@@ -3583,7 +3583,6 @@
                 el('button', {
                   class: 'btn btn-danger btn-sm',
                   onclick: () => {
-                    if (!state.unlocked) { toast(tr('adminRequired'), 'warn'); return; }
                     showConfirmModal(tr('clearLogTitle'), tr('clearLogDesc'), () => {
                       state.punches = [];
                       state.syncMeta.clearedAt = Date.now();
@@ -3773,8 +3772,6 @@
         }
 
         function buildPeople() {
-          if (!state.unlocked) return buildPeopleLock();
-
           const editing = state.editingId ? state.employees.find((e) => e.id === state.editingId) : null;
           const idInp = el('input', { class: 'input mono', value: editing ? editing.id : '', placeholder: '1001' });
           const nameInp = el('input', { class: 'input', value: editing ? editing.firstName : '', placeholder: 'Ahmed' });
@@ -3833,12 +3830,6 @@
           const cdInp = el('input', { class: 'input mono', type: 'number', min: '1', max: '60', value: state.settings.cooldownMinutes });
           const chimeChk = el('input', { type: 'checkbox', checked: state.settings.alwaysPlayChime });
 
-          const curPw = buildPasswordInput(tr('curPw'), 'cur-pw-inp');
-          const newPw = buildPasswordInput(tr('newPw'), 'new-pw-inp');
-          const confPw = buildPasswordInput(tr('confirmPw'), 'conf-pw-inp');
-          const lockedPwDevice = localStorage.getItem(KEYS.passwordDeviceHash);
-          const lockPwChk = el('input', { type: 'checkbox', checked: lockedPwDevice === state.clientHash });
-
           const qEmp = state.empSearch.trim().toLowerCase();
           const empFiltered = state.employees.filter((e) => !qEmp || (e.id + ' ' + e.firstName + ' ' + e.department).toLowerCase().includes(qEmp));
 
@@ -3877,7 +3868,6 @@
                 }, tr('backupOut')),
                 el('button', { class: 'btn btn-sm', onclick: () => backupInp.click() }, tr('backupIn')),
                 backupInp,
-                el('button', { class: 'btn btn-danger btn-sm', onclick: () => { stopEnrollCamera(); state.unlocked = false; render(); } }, tr('lockNow')),
               ),
             ),
 
@@ -4216,18 +4206,18 @@
                   ),
             ),
 
-            // Settings & Password
+            // Settings
             el(
               'div',
-              { class: 'kiosk-grid' },
-              el(
-                'div',
-                { class: 'card stack', style: 'gap:10px;' },
-                el('h2', { class: 'card-title' }, tr('settingsTitle')),
+              { class: 'card stack', style: 'gap:10px;' },
+              el('h2', { class: 'card-title' }, tr('settingsTitle')),
+              el('div', { class: 'grid-3' },
                 el('div', { class: 'field' }, el('label', {}, tr('sMatch')), matchInp),
                 el('div', { class: 'field' }, el('label', {}, tr('sDup')), dupInp),
                 el('div', { class: 'field' }, el('label', {}, tr('sCooldown')), cdInp),
-                el('label', { class: 'row small', style: 'cursor:pointer;' }, chimeChk, el('span', {}, tr('sChime'))),
+              ),
+              el('label', { class: 'row small', style: 'cursor:pointer;' }, chimeChk, el('span', {}, tr('sChime'))),
+              el('div', { class: 'row' },
                 el('button', {
                   class: 'btn btn-primary btn-sm',
                   onclick: () => {
@@ -4242,38 +4232,6 @@
                     toast(tr('settingsSaved'), 'ok');
                   },
                 }, tr('saveSettings')),
-              ),
-              el(
-                'div',
-                { class: 'card stack', style: 'gap:10px;' },
-                el('h2', { class: 'card-title' }, tr('pwChangeTitle')),
-                lockedPwDevice && lockedPwDevice !== state.clientHash
-                  ? el('div', { class: 'notice notice-warn' }, tr('pwLockedOther'))
-                  : el(
-                      'div',
-                      { class: 'stack', style: 'gap:10px;' },
-                      curPw.wrap,
-                      newPw.wrap,
-                      confPw.wrap,
-                      el('label', { class: 'row small', style: 'cursor:pointer;' }, lockPwChk, el('span', {}, tr('lockPwToDevice'))),
-                      el('button', {
-                        class: 'btn btn-primary btn-sm',
-                        onclick: async () => {
-                          const saved = localStorage.getItem(KEYS.adminHash);
-                          if (saved && (await sha256(curPw.input.value)) !== saved) return toast(tr('wrongPw'), 'err');
-                          if (newPw.input.value.length < 4) return toast(tr('shortPw'), 'err');
-                          if (newPw.input.value !== confPw.input.value) return toast(tr('pwMismatch'), 'err');
-                          localStorage.setItem(KEYS.adminHash, await sha256(newPw.input.value));
-                          if (lockPwChk.checked) localStorage.setItem(KEYS.passwordDeviceHash, state.clientHash);
-                          else localStorage.removeItem(KEYS.passwordDeviceHash);
-                          curPw.input.value = '';
-                          newPw.input.value = '';
-                          confPw.input.value = '';
-                          toast(tr('pwChanged'), 'ok');
-                          render();
-                        },
-                      }, tr('updPw')),
-                    ),
               ),
             ),
           );
@@ -4290,7 +4248,6 @@
               id: 'people',
               label: tr('navPeople'),
               icon: () => ICONS.users(18),
-              protected: true,
               badge: pendingCount > 0 ? pendingCount : null,
             },
           ];
