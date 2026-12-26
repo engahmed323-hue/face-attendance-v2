@@ -435,7 +435,7 @@
           settings: 'hudoori_html_settings_v2',
           devices: 'hudoori_html_devices_v2',
           pendingRequests: 'hudoori_html_pending_devices_v2',
-          adminHash: 'hudoori_html_admin_hash_v2',
+          adminHash: 'hudoori_html_admin_pw_v3',
           passwordDeviceHash: 'hudoori_html_pw_device_hash_v2',
           clientId: 'hudoori_html_client_id_v2',
           thisImei: 'hudoori_html_device_imei_v2',
@@ -443,6 +443,7 @@
           syncConfig: 'hudoori_html_sync_config_v2',
           syncMeta: 'hudoori_html_sync_meta_v2',
         };
+        const DEFAULT_ADMIN_HASH = '03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4'; // SHA-256 of 1234
 
         const MAX_DEVICES = 5;
         const MODEL_URLS = [
@@ -570,10 +571,10 @@
             stillOpen: 'لم ينصرف',
             // Auth & People
             lockTitle: 'إدارة الموظفين محمية',
-            setupTitle: 'إعداد كلمة سر الإدارة لأول مرة',
-            setupSub: 'تُحفظ مشفّرة (SHA-256) لحماية إدارة الموظفين والأجهزة والإعدادات.',
-            lockSub: 'أدخل كلمة سر الإدارة للوصول إلى إدارة الموظفين واعتماد الأجهزة.',
-            pwPh: 'كلمة السر',
+            setupTitle: 'إعداد كلمة سر الإدارة',
+            setupSub: 'أدخل كلمة سر الإدارة للوصول إلى إدارة الموظفين والأجهزة والإعدادات.',
+            lockSub: 'أدخل كلمة سر الإدارة لفتح هذا القسم (المزامنة التلقائية تعمل بالخلفية دائماً).',
+            pwPh: 'أدخل كلمة السر',
             saveAndUnlock: 'حفظ والدخول',
             unlock: 'فتح القفل',
             wrongPw: 'كلمة السر غير صحيحة.',
@@ -622,6 +623,8 @@
             settingsSaved: 'تم حفظ الإعدادات.',
             pwChangeTitle: 'تغيير كلمة سر الإدارة',
             curPw: 'كلمة السر الحالية',
+            curPwWrong: 'كلمة السر الحالية غير صحيحة.',
+            pwLocalNote: 'تُحفظ كلمة السر محلياً على هذا الجهاز فقط ولا تؤثر على المزامنة بين الأجهزة.',
             newPw: 'كلمة السر الجديدة',
             confirmPw: 'تأكيد كلمة السر الجديدة',
             pwMismatch: 'كلمتا السر غير متطابقتين.',
@@ -827,10 +830,10 @@
             stillOpen: 'Open',
             // Auth & People
             lockTitle: 'People Management Locked',
-            setupTitle: 'Set Initial Admin Password',
-            setupSub: 'Stored hashed (SHA-256) to protect staff, devices, and settings.',
-            lockSub: 'Enter the admin password to manage staff and approve devices.',
-            pwPh: 'Password',
+            setupTitle: 'Set Admin Password',
+            setupSub: 'Enter the admin password to manage staff, devices, and settings.',
+            lockSub: 'Enter the admin password to unlock (auto-sync keeps running in the background).',
+            pwPh: 'Enter password',
             saveAndUnlock: 'Save & Unlock',
             unlock: 'Unlock',
             wrongPw: 'Incorrect password.',
@@ -879,6 +882,8 @@
             settingsSaved: 'Settings saved.',
             pwChangeTitle: 'Change Admin Password',
             curPw: 'Current Password',
+            curPwWrong: 'Current password is incorrect.',
+            pwLocalNote: 'Stored locally on this device only — never interferes with multi-device sync.',
             newPw: 'New Password',
             confirmPw: 'Confirm New Password',
             pwMismatch: 'New passwords do not match.',
@@ -1046,7 +1051,7 @@
           editingImei: false,
           showKeypad: false,
           manualInputVal: '',
-          unlocked: true,
+          unlocked: false,
           modelsLoaded: false,
           modelsLoading: false,
           modelsProgress: 0,
@@ -3648,6 +3653,11 @@
                 el('button', {
                   class: 'btn btn-danger btn-sm',
                   onclick: () => {
+                    if (!state.unlocked) {
+                      toast(tr('adminRequired'), 'warn');
+                      setTab('people');
+                      return;
+                    }
                     showConfirmModal(tr('clearLogTitle'), tr('clearLogDesc'), () => {
                       state.punches = [];
                       state.syncMeta.clearedAt = Date.now();
@@ -3745,46 +3755,51 @@
           return { wrap: el('div', { class: 'pw-wrap' }, inp, toggle), input: inp };
         }
 
+        function getActiveAdminHash() {
+          return localStorage.getItem(KEYS.adminHash) || DEFAULT_ADMIN_HASH;
+        }
+
         function buildPeopleLock() {
-          const savedHash = localStorage.getItem(KEYS.adminHash);
           const pw = buildPasswordInput(tr('pwPh'), 'admin-pw-inp');
           const errBox = el('div', { class: 'notice notice-err hidden', style: 'margin-top:10px;' });
           return el(
             'div',
-            { class: 'card auth-card' },
-            el('div', { style: 'color: var(--primary-text); display:flex; justify-content:center; margin-bottom:10px;' }, ICONS.lock(28)),
-            el('h2', { class: 'page-title', style: 'font-size:20px;' }, savedHash ? tr('lockTitle') : tr('setupTitle')),
-            el('p', { class: 'page-sub', style: 'margin-bottom:18px;' }, savedHash ? tr('lockSub') : tr('setupSub')),
+            { class: 'container', style: 'display:flex; justify-content:center; padding-top:42px;' },
             el(
-              'form',
-              {
-                class: 'stack',
-                style: 'gap:10px;',
-                onsubmit: async (e) => {
-                  e.preventDefault();
-                  const val = pw.input.value;
-                  if (!savedHash) {
-                    if (val.length < 4) {
-                      errBox.textContent = tr('shortPw');
+              'div',
+              { class: 'card auth-card', style: 'width:100%; max-width:420px; text-align:center;' },
+              el('div', { style: 'color: var(--primary-text); display:flex; justify-content:center; margin-bottom:10px;' }, ICONS.lock(28)),
+              el('h2', { class: 'page-title', style: 'font-size:20px;' }, tr('lockTitle')),
+              el('p', { class: 'page-sub', style: 'margin-bottom:18px;' }, tr('lockSub')),
+              el(
+                'form',
+                {
+                  class: 'stack',
+                  style: 'gap:10px;',
+                  onsubmit: async (e) => {
+                    e.preventDefault();
+                    errBox.classList.add('hidden');
+                    const val = pw.input.value.trim();
+                    if (!val) {
+                      errBox.textContent = tr('wrongPw');
                       errBox.classList.remove('hidden');
                       return;
                     }
-                    localStorage.setItem(KEYS.adminHash, await sha256(val));
-                    state.unlocked = true;
-                    render();
-                  } else if ((await sha256(val)) === savedHash) {
-                    state.unlocked = true;
-                    render();
-                  } else {
-                    errBox.textContent = tr('wrongPw');
-                    errBox.classList.remove('hidden');
-                  }
+                    const enteredHash = await sha256(val);
+                    if (enteredHash === getActiveAdminHash()) {
+                      state.unlocked = true;
+                      render();
+                    } else {
+                      errBox.textContent = tr('wrongPw');
+                      errBox.classList.remove('hidden');
+                    }
+                  },
                 },
-              },
-              pw.wrap,
-              el('button', { class: 'btn btn-primary btn-block', type: 'submit' }, savedHash ? tr('unlock') : tr('saveAndUnlock')),
+                pw.wrap,
+                el('button', { class: 'btn btn-primary btn-block', type: 'submit' }, tr('unlock')),
+              ),
+              errBox,
             ),
-            errBox,
           );
         }
 
@@ -3933,6 +3948,14 @@
                   },
                 }, tr('backupOut')),
                 el('button', { class: 'btn btn-sm', onclick: () => backupInp.click() }, tr('backupIn')),
+                el('button', {
+                  class: 'btn btn-sm',
+                  onclick: () => {
+                    stopEnrollCamera();
+                    state.unlocked = false;
+                    render();
+                  },
+                }, ICONS.lock(14), tr('lockNow')),
                 backupInp,
               ),
             ),
@@ -4300,6 +4323,67 @@
                 }, tr('saveSettings')),
               ),
             ),
+
+            // Change Admin Password Card (local-only, never affects sync)
+            (() => {
+              const curPw = buildPasswordInput(tr('curPw'), 'chg-cur-pw');
+              const newPw = buildPasswordInput(tr('newPw'), 'chg-new-pw');
+              const cfmPw = buildPasswordInput(tr('confirmPw'), 'chg-cfm-pw');
+              const pwMsg = el('div', { class: 'notice hidden' });
+              return el(
+                'div',
+                { class: 'card stack', style: 'gap:10px;' },
+                el('div', {},
+                  el('h2', { class: 'card-title' }, ICONS.lock(16), tr('pwChangeTitle')),
+                  el('p', { class: 'card-sub' }, tr('pwLocalNote')),
+                ),
+                el(
+                  'form',
+                  {
+                    class: 'stack',
+                    style: 'gap:10px;',
+                    onsubmit: async (e) => {
+                      e.preventDefault();
+                      pwMsg.className = 'notice hidden';
+                      const curVal = curPw.input.value.trim();
+                      const newVal = newPw.input.value.trim();
+                      const cfmVal = cfmPw.input.value.trim();
+                      if ((await sha256(curVal)) !== getActiveAdminHash()) {
+                        pwMsg.className = 'notice notice-err small';
+                        pwMsg.textContent = tr('curPwWrong');
+                        return;
+                      }
+                      if (newVal.length < 4) {
+                        pwMsg.className = 'notice notice-err small';
+                        pwMsg.textContent = tr('shortPw');
+                        return;
+                      }
+                      if (newVal !== cfmVal) {
+                        pwMsg.className = 'notice notice-err small';
+                        pwMsg.textContent = tr('pwMismatch');
+                        return;
+                      }
+                      localStorage.setItem(KEYS.adminHash, await sha256(newVal));
+                      curPw.input.value = '';
+                      newPw.input.value = '';
+                      cfmPw.input.value = '';
+                      pwMsg.className = 'notice notice-ok small';
+                      pwMsg.textContent = tr('pwChanged');
+                      toast(tr('pwChanged'), 'ok');
+                    },
+                  },
+                  el('div', { class: 'grid-3' },
+                    el('div', { class: 'field' }, el('label', {}, tr('curPw')), curPw.wrap),
+                    el('div', { class: 'field' }, el('label', {}, tr('newPw')), newPw.wrap),
+                    el('div', { class: 'field' }, el('label', {}, tr('confirmPw')), cfmPw.wrap),
+                  ),
+                  pwMsg,
+                  el('div', { class: 'row' },
+                    el('button', { class: 'btn btn-primary btn-sm', type: 'submit' }, tr('updPw')),
+                  ),
+                ),
+              );
+            })(),
           );
         }
 
@@ -4321,7 +4405,7 @@
           const view =
             state.tab === 'kiosk' ? buildKiosk()
               : state.tab === 'logs' ? buildLogs()
-                : buildPeople();
+                : (state.unlocked ? buildPeople() : buildPeopleLock());
 
           const drawer = state.drawerOpen
             ? el(
