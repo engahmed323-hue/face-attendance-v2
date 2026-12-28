@@ -634,6 +634,19 @@
             gpsTimeout: 'انتهت مهلة تحديد الموقع — شغّل دقة الموقع (Wi-Fi/GPS) وأعد المحاولة.',
             gpsUnsupported: 'هذا المتصفح أو التطبيق لا يدعم تحديد الموقع.',
             gpsInsecure: 'تحديد الموقع يعمل فقط على رابط آمن (HTTPS).',
+            gpsBarOn: 'الموقع الجغرافي مفعّل',
+            gpsBarNeed: 'صلاحية الموقع غير مفعّلة — اضغط للسماح بتسجيل اللوكيشن مع كل بصمة.',
+            gpsBarDenied: 'صلاحية الموقع مرفوضة أو محجوبة من المتصفح أو التطبيق.',
+            gpsBarInsecure: 'الموقع يحتاج رابطاً آمناً (HTTPS) حتى يعمل.',
+            gpsBarUnsupported: 'هذا المتصفح أو التطبيق لا يدعم تحديد الموقع.',
+            gpsEnableBtn: 'السماح بالموقع الآن',
+            gpsRefreshBtn: 'تحديث الموقع',
+            gpsHelpBtn: 'طريقة التفعيل',
+            gpsHelpTitle: 'تفعيل صلاحية الموقع (GPS)',
+            gpsHelpNote: 'لا يمكن لأي صفحة ويب أو ملف HTML منح نفسها صلاحية الموقع تلقائياً لأسباب أمنية — يجب الموافقة من المتصفح أو إعدادات الهاتف أو التطبيق.',
+            gpsHelpBrowser: '١) من المتصفح (مثل GitHub Pages): اضغط أيقونة القفل بجانب الرابط ← الأذونات ← الموقع ← السماح، ثم أعد تحميل الصفحة.',
+            gpsHelpPhone: '٢) من إعدادات الهاتف: الإعدادات ← التطبيقات ← المتصفح أو التطبيق ← الأذونات ← الموقع ← السماح أثناء الاستخدام، وتأكد من تشغيل GPS.',
+            gpsHelpApk: '٣) إذا كنت تستخدم نسخة تطبيق (APK / WebView): يجب تفعيل صلاحية الموقع (ACCESS_FINE_LOCATION و ACCESS_COARSE_LOCATION و Geolocation) داخل برنامج تحويل الرابط إلى تطبيق.',
             storageFullWarn: 'مساحة التخزين المحلية ممتلئة — صدّر نسخة احتياطية قبل امتلاء الذاكرة.',
             saveSettings: 'حفظ الإعدادات',
             settingsSaved: 'تم حفظ الإعدادات.',
@@ -909,6 +922,19 @@
             gpsTimeout: 'Location request timed out — enable GPS/Wi-Fi accuracy and try again.',
             gpsUnsupported: 'Geolocation is not supported in this browser/app.',
             gpsInsecure: 'Geolocation requires HTTPS.',
+            gpsBarOn: 'GPS location enabled',
+            gpsBarNeed: 'Location permission not granted yet — tap to allow GPS tagging on every punch.',
+            gpsBarDenied: 'Location permission is blocked by the browser or app.',
+            gpsBarInsecure: 'Location requires a secure HTTPS link.',
+            gpsBarUnsupported: 'This browser or app does not support geolocation.',
+            gpsEnableBtn: 'Allow Location Now',
+            gpsRefreshBtn: 'Refresh GPS',
+            gpsHelpBtn: 'How to Enable',
+            gpsHelpTitle: 'Enable Location (GPS) Permission',
+            gpsHelpNote: 'For security reasons, no webpage or standalone HTML file can grant itself location permission automatically — it must be approved by the user, browser, phone OS, or app wrapper.',
+            gpsHelpBrowser: '1) Browser (e.g. GitHub Pages): tap the lock/tune icon next to the URL -> Permissions -> Location -> Allow, then reload.',
+            gpsHelpPhone: '2) Phone Settings: Settings -> Apps -> Browser or App -> Permissions -> Location -> Allow while using, and turn on GPS.',
+            gpsHelpApk: '3) Wrapped APK / WebView: enable Android Location permissions (ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION, and WebView geolocation prompt) in your APK builder.',
             storageFullWarn: 'Local storage is full — export a backup to avoid losing new records.',
             saveSettings: 'Save Settings',
             settingsSaved: 'Settings saved.',
@@ -1141,6 +1167,10 @@
           syncBusy: false,
           syncStatus: 'off',
           syncLastError: '',
+          gpsPermState: 'unknown',
+          gpsBusy: false,
+          gpsLastUrl: '',
+          gpsLastErr: '',
         };
 
         // Persistent <video> and <canvas> nodes so re-renders NEVER disconnect the live camera!
@@ -1399,6 +1429,7 @@
           download: (s = 15) => svgIcon([{ d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }, { d: 'M7 10l5 5 5-5' }, { d: 'M12 15V3' }], s),
           share: (s = 15) => svgIcon([{ c: [18, 5, 3] }, { c: [6, 12, 3] }, { c: [18, 19, 3] }, { d: 'M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98' }], s),
           key: (s = 14) => svgIcon([{ c: [7.5, 15.5, 5.5] }, { d: 'M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3' }], s),
+          pin: (s = 16) => svgIcon([{ d: 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z' }, { c: [12, 10, 3] }], s),
         };
 
         function toast(msg, kind = 'info') {
@@ -1971,9 +2002,13 @@
 
         async function getLocationDiagnostic(timeoutMs = 8000) {
           if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+            state.gpsPermState = 'unsupported';
+            state.gpsLastErr = 'unsupported';
             return { ok: false, url: '', reason: 'unsupported' };
           }
           if (!window.isSecureContext) {
+            state.gpsPermState = 'insecure';
+            state.gpsLastErr = 'insecure';
             return { ok: false, url: '', reason: 'insecure' };
           }
           const primary = await requestSinglePosition(
@@ -1983,9 +2018,16 @@
           if (primary.ok) {
             cachedLocationUrl = primary.url;
             cachedLocationAt = Date.now();
+            state.gpsPermState = 'granted';
+            state.gpsLastUrl = primary.url;
+            state.gpsLastErr = '';
             return primary;
           }
-          if (primary.reason === 'denied') return primary;
+          if (primary.reason === 'denied') {
+            state.gpsPermState = 'denied';
+            state.gpsLastErr = 'denied';
+            return primary;
+          }
           // Automatic fallback to fast Wi-Fi / cell-tower location (works indoors & on mobile!)
           const fallback = await requestSinglePosition(
             { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
@@ -1994,6 +2036,14 @@
           if (fallback.ok) {
             cachedLocationUrl = fallback.url;
             cachedLocationAt = Date.now();
+            state.gpsPermState = 'granted';
+            state.gpsLastUrl = fallback.url;
+            state.gpsLastErr = '';
+          } else if (fallback.reason === 'denied') {
+            state.gpsPermState = 'denied';
+            state.gpsLastErr = 'denied';
+          } else {
+            state.gpsLastErr = fallback.reason;
           }
           return fallback;
         }
@@ -2005,6 +2055,38 @@
             return cachedLocationUrl;
           }
           return '';
+        }
+
+        let gpsPermStatusObj = null;
+        function refreshGpsPermState() {
+          if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+            state.gpsPermState = 'unsupported';
+            return;
+          }
+          if (!window.isSecureContext) {
+            state.gpsPermState = 'insecure';
+            return;
+          }
+          if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+            navigator.permissions.query({ name: 'geolocation' }).then((st) => {
+              if (!st) return;
+              const apply = () => {
+                state.gpsPermState = st.state || 'unknown';
+                if (st.state === 'granted' && state.settings.trackLocation !== false && !cachedLocationUrl) {
+                  void getCurrentLocationUrl(8000).then(() => { if (state.tab === 'kiosk') render(); });
+                }
+                if (state.tab === 'kiosk') render();
+              };
+              if (!gpsPermStatusObj) {
+                gpsPermStatusObj = st;
+                try { st.onchange = apply; } catch {}
+              }
+              if (state.gpsPermState !== st.state) apply();
+              else if (st.state === 'granted' && state.settings.trackLocation !== false && !cachedLocationUrl) {
+                void getCurrentLocationUrl(8000).then(() => { if (state.tab === 'kiosk') render(); });
+              }
+            }).catch(() => {});
+          }
         }
 
         function buildSessions(punchesList) {
@@ -3605,6 +3687,124 @@
           );
         }
 
+        function showGpsHelpModal() {
+          const root = document.getElementById('modal-root');
+          const close = () => root.replaceChildren();
+          const modal = el(
+            'div',
+            { class: 'modal-backdrop', onclick: close },
+            el(
+              'div',
+              { class: 'modal-card', onclick: (e) => e.stopPropagation() },
+              el('h3', { class: 'modal-title' }, tr('gpsHelpTitle')),
+              el('p', { class: 'modal-desc', style: 'margin-bottom:12px;' }, tr('gpsHelpNote')),
+              el(
+                'div',
+                { class: 'stack', style: 'gap:10px; font-size:0.88rem; line-height:1.65;' },
+                el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('gpsHelpBrowser')),
+                el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('gpsHelpPhone')),
+                el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('gpsHelpApk')),
+              ),
+              el(
+                'div',
+                { class: 'row', style: 'justify-content:flex-end; margin-top:16px;' },
+                el('button', { class: 'btn btn-primary btn-sm', onclick: close }, tr('close')),
+              ),
+            ),
+          );
+          root.replaceChildren(modal);
+        }
+
+        function buildGpsBar() {
+          if (state.settings.trackLocation === false) return null;
+          const st = state.gpsPermState;
+          const barClass =
+            st === 'granted' ? 'ok'
+              : st === 'denied' || st === 'insecure' || st === 'unsupported' ? 'err'
+                : 'warn';
+          const msg =
+            st === 'granted' ? tr('gpsBarOn')
+              : st === 'denied' ? tr('gpsBarDenied')
+                : st === 'insecure' ? tr('gpsBarInsecure')
+                  : st === 'unsupported' ? tr('gpsBarUnsupported')
+                    : tr('gpsBarNeed');
+
+          const validUrl = SAFE_LOCATION_RE.test(state.gpsLastUrl || cachedLocationUrl)
+            ? (state.gpsLastUrl || cachedLocationUrl)
+            : '';
+
+          const triggerRequest = () => {
+            if (state.gpsBusy) return;
+            state.gpsBusy = true;
+            render();
+            // Direct user-gesture invocation so browsers/phones immediately show the Allow prompt
+            getLocationDiagnostic(8000).then((res) => {
+              state.gpsBusy = false;
+              if (res.ok) {
+                toast(tr('gpsOk') + ' ' + res.url, 'ok');
+              } else {
+                const key =
+                  res.reason === 'denied' ? 'gpsDenied'
+                    : res.reason === 'timeout' ? 'gpsTimeout'
+                      : res.reason === 'unsupported' ? 'gpsUnsupported'
+                        : res.reason === 'insecure' ? 'gpsInsecure'
+                          : 'gpsUnavailable';
+                toast(tr(key), 'err');
+                if (res.reason === 'denied' || res.reason === 'unsupported' || res.reason === 'insecure') {
+                  showGpsHelpModal();
+                }
+              }
+              render();
+            });
+          };
+
+          const errHint =
+            st === 'granted' && state.gpsLastErr && !validUrl
+              ? ' — ' + tr(state.gpsLastErr === 'timeout' ? 'gpsTimeout' : 'gpsUnavailable')
+              : '';
+
+          return el(
+            'div',
+            { class: 'dev-bar ' + barClass, style: 'margin-top:8px; padding:10px 14px;' },
+            el(
+              'div',
+              { style: 'display:flex; align-items:center; gap:9px; min-width:0;' },
+              el('span', { style: 'flex-shrink:0; display:flex;' }, ICONS.pin(16)),
+              el(
+                'div',
+                { class: 'row', style: 'gap:8px; flex-wrap:wrap;' },
+                el('span', { class: 'small', style: 'font-weight:600;' }, msg + errHint),
+                validUrl
+                  ? el('a', {
+                      href: validUrl,
+                      target: '_blank',
+                      rel: 'noopener noreferrer',
+                      class: 'tag tag-in',
+                      style: 'text-decoration:none;',
+                    }, tr('locOpenMap'))
+                  : null,
+              ),
+            ),
+            el(
+              'div',
+              { class: 'row', style: 'gap:6px; flex-shrink:0;' },
+              st !== 'insecure' && st !== 'unsupported'
+                ? el('button', {
+                    class: st === 'granted' ? 'btn btn-xs' : 'btn btn-primary btn-xs',
+                    disabled: state.gpsBusy,
+                    onclick: triggerRequest,
+                  }, state.gpsBusy ? tr('gpsTesting') : (st === 'granted' ? tr('gpsRefreshBtn') : tr('gpsEnableBtn')))
+                : null,
+              st !== 'granted'
+                ? el('button', {
+                    class: 'btn btn-xs',
+                    onclick: showGpsHelpModal,
+                  }, tr('gpsHelpBtn'))
+                : null,
+            ),
+          );
+        }
+
         function buildKiosk() {
           const now = new Date();
           const manualInp = el('input', {
@@ -3648,6 +3848,7 @@
               ),
             ),
             buildDeviceBar(),
+            buildGpsBar(),
             el('div', { id: 'kiosk-feedback-slot' }, state.lastFeedback ? buildFeedbackBanner() : null),
             el(
               'div',
@@ -4775,6 +4976,7 @@
         document.addEventListener('visibilitychange', () => {
           if (!document.hidden) {
             ensureVideoAttached();
+            refreshGpsPermState();
             if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
               void performCloudSync(false, false);
             }
@@ -4789,12 +4991,7 @@
           if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
             void performCloudSync(false, false);
           }
-          // Silently warm up GPS cache if browser permission is already granted
-          if (state.settings.trackLocation !== false && navigator.permissions && typeof navigator.permissions.query === 'function') {
-            navigator.permissions.query({ name: 'geolocation' }).then((st) => {
-              if (st && st.state === 'granted') void getCurrentLocationUrl(8000);
-            }).catch(() => {});
-          }
+          refreshGpsPermState();
         });
         render();
       })();
