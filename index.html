@@ -559,7 +559,9 @@
             fromDate: 'من تاريخ',
             toDate: 'إلى تاريخ',
             filterToday: 'اليوم',
+            filterMonth: 'هذا الشهر',
             filterAll: 'الكل',
+            logsRetentionNote: 'يتم الاحتفاظ بالسجل كاملاً ولا يُحذف تلقائياً — أنت فقط من يتحكم في مسحه.',
             rowsCount: '{c} صف',
             exportExcel: 'تصدير Excel (punch list)',
             exportEmpty: 'لا توجد بيانات لتصديرها وفق الفلتر الحالي.',
@@ -624,6 +626,15 @@
             locOpenMap: 'خريطة',
             locIn: 'دخول',
             locOut: 'خروج',
+            gpsTestBtn: 'اختبار الموقع (GPS) الآن',
+            gpsTesting: 'جارٍ تحديد الموقع...',
+            gpsOk: 'تم تحديد الموقع بنجاح:',
+            gpsDenied: 'صلاحية الموقع مرفوضة — اسمح بها من إعدادات المتصفح أو التطبيق.',
+            gpsUnavailable: 'تعذّر قراءة الموقع — تأكد من تشغيل GPS في الهاتف.',
+            gpsTimeout: 'انتهت مهلة تحديد الموقع — شغّل دقة الموقع (Wi-Fi/GPS) وأعد المحاولة.',
+            gpsUnsupported: 'هذا المتصفح أو التطبيق لا يدعم تحديد الموقع.',
+            gpsInsecure: 'تحديد الموقع يعمل فقط على رابط آمن (HTTPS).',
+            storageFullWarn: 'مساحة التخزين المحلية ممتلئة — صدّر نسخة احتياطية قبل امتلاء الذاكرة.',
             saveSettings: 'حفظ الإعدادات',
             settingsSaved: 'تم حفظ الإعدادات.',
             pwChangeTitle: 'تغيير كلمة سر الإدارة',
@@ -823,7 +834,9 @@
             fromDate: 'From',
             toDate: 'To',
             filterToday: 'Today',
+            filterMonth: 'This Month',
             filterAll: 'All',
+            logsRetentionNote: 'Punch history is kept permanently and never auto-deleted — only you can clear it.',
             rowsCount: '{c} rows',
             exportExcel: 'Export Excel (punch list)',
             exportEmpty: 'No records match the current filter.',
@@ -888,6 +901,15 @@
             locOpenMap: 'Map',
             locIn: 'In',
             locOut: 'Out',
+            gpsTestBtn: 'Test GPS Location Now',
+            gpsTesting: 'Locating...',
+            gpsOk: 'Location captured:',
+            gpsDenied: 'Location permission denied — allow it in browser or app settings.',
+            gpsUnavailable: 'Could not read location — ensure GPS is turned on.',
+            gpsTimeout: 'Location request timed out — enable GPS/Wi-Fi accuracy and try again.',
+            gpsUnsupported: 'Geolocation is not supported in this browser/app.',
+            gpsInsecure: 'Geolocation requires HTTPS.',
+            storageFullWarn: 'Local storage is full — export a backup to avoid losing new records.',
             saveSettings: 'Save Settings',
             settingsSaved: 'Settings saved.',
             pwChangeTitle: 'Change Admin Password',
@@ -992,15 +1014,25 @@
             return fallback;
           }
         }
+        let storageWarnShown = false;
         function saveJson(key, value) {
           try {
             localStorage.setItem(key, JSON.stringify(value));
-          } catch {}
+          } catch {
+            if (!storageWarnShown) {
+              storageWarnShown = true;
+              try { toast(tr('storageFullWarn'), 'err'); } catch {}
+            }
+          }
         }
         function pad2(n) { return String(n).padStart(2, '0'); }
         function fmtDateKey(ts) {
           const d = new Date(ts);
           return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        }
+        function fmtMonthKey(ts) {
+          const d = new Date(ts);
+          return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
         }
         function fmtTime(ts) {
           const d = new Date(ts);
@@ -1076,7 +1108,7 @@
           lastFeedback: null,
           logSearch: '',
           logDept: '',
-          logFilter: 'today',
+          logFilter: 'all',
           logFrom: '',
           logTo: '',
           empSearch: '',
@@ -1822,6 +1854,10 @@
             if (state.thisDeviceName) return state.thisDeviceName;
             return '#' + (state.clientCode || 'DEVICE');
           })();
+          const initialLoc =
+            state.settings.trackLocation !== false && cachedLocationUrl && Date.now() - cachedLocationAt < 5 * 60 * 1000
+              ? cachedLocationUrl
+              : '';
           const rec = {
             id: 'p-' + now + '-' + Math.random().toString(36).slice(2, 6),
             employeeId: emp.id,
@@ -1833,6 +1869,7 @@
             type,
             method,
             deviceLabel: fallbackLabel,
+            ...(initialLoc ? { locationUrl: initialLoc } : {}),
           };
           state.punches.unshift(rec);
           saveJson(KEYS.punches, state.punches);
@@ -1862,9 +1899,13 @@
           if (fromLiveLoop) refreshKioskDynamicPanels();
           else render();
           if (state.settings.trackLocation !== false) {
-            getCurrentLocationUrl(4000).then((url) => {
+            const targetId = rec.id;
+            getCurrentLocationUrl(8000).then((url) => {
               if (!url) return;
-              rec.locationUrl = url;
+              // Always patch inside current state.punches by id so sync array replacement never drops GPS
+              const target = state.punches.find((p) => p && p.id === targetId);
+              if (!target || target.locationUrl === url) return;
+              target.locationUrl = url;
               saveJson(KEYS.punches, state.punches);
               scheduleSyncPush();
               if (state.tab === 'logs') render();
@@ -1873,6 +1914,8 @@
         }
 
         const SAFE_LOCATION_RE = /^https:\/\/maps\.google\.com\/\?q=-?\d+(?:\.\d+)?,-?\d+(?:\.\d+)?$/;
+        let cachedLocationUrl = '';
+        let cachedLocationAt = 0;
 
         function combineDevices(inDev, outDev) {
           const a = String(inDev || '').trim();
@@ -1888,19 +1931,15 @@
           return a || b || '';
         }
 
-        function getCurrentLocationUrl(timeoutMs = 4000) {
+        function requestSinglePosition(options, hardTimeoutMs) {
           return new Promise((resolve) => {
-            if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
-              resolve('');
-              return;
-            }
             let settled = false;
             const done = (val) => {
               if (settled) return;
               settled = true;
               resolve(val);
             };
-            const timer = setTimeout(() => done(''), timeoutMs + 250);
+            const timer = setTimeout(() => done({ ok: false, url: '', reason: 'timeout' }), hardTimeoutMs);
             try {
               navigator.geolocation.getCurrentPosition(
                 (pos) => {
@@ -1908,23 +1947,64 @@
                   const lat = Number(pos && pos.coords && pos.coords.latitude);
                   const lng = Number(pos && pos.coords && pos.coords.longitude);
                   if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-                    done('');
+                    done({ ok: false, url: '', reason: 'invalid' });
                     return;
                   }
                   const url = 'https://maps.google.com/?q=' + lat.toFixed(6) + ',' + lng.toFixed(6);
-                  done(SAFE_LOCATION_RE.test(url) ? url : '');
+                  if (SAFE_LOCATION_RE.test(url)) done({ ok: true, url });
+                  else done({ ok: false, url: '', reason: 'invalid' });
                 },
-                () => {
+                (err) => {
                   clearTimeout(timer);
-                  done('');
+                  if (err && err.code === 1) done({ ok: false, url: '', reason: 'denied' });
+                  else if (err && err.code === 3) done({ ok: false, url: '', reason: 'timeout' });
+                  else done({ ok: false, url: '', reason: 'unavailable' });
                 },
-                { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
+                options,
               );
             } catch {
               clearTimeout(timer);
-              done('');
+              done({ ok: false, url: '', reason: 'unavailable' });
             }
           });
+        }
+
+        async function getLocationDiagnostic(timeoutMs = 8000) {
+          if (!navigator.geolocation || typeof navigator.geolocation.getCurrentPosition !== 'function') {
+            return { ok: false, url: '', reason: 'unsupported' };
+          }
+          if (!window.isSecureContext) {
+            return { ok: false, url: '', reason: 'insecure' };
+          }
+          const primary = await requestSinglePosition(
+            { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 60000 },
+            timeoutMs + 500,
+          );
+          if (primary.ok) {
+            cachedLocationUrl = primary.url;
+            cachedLocationAt = Date.now();
+            return primary;
+          }
+          if (primary.reason === 'denied') return primary;
+          // Automatic fallback to fast Wi-Fi / cell-tower location (works indoors & on mobile!)
+          const fallback = await requestSinglePosition(
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+            10500,
+          );
+          if (fallback.ok) {
+            cachedLocationUrl = fallback.url;
+            cachedLocationAt = Date.now();
+          }
+          return fallback;
+        }
+
+        async function getCurrentLocationUrl(timeoutMs = 8000) {
+          const res = await getLocationDiagnostic(timeoutMs);
+          if (res.ok && res.url) return res.url;
+          if (cachedLocationUrl && Date.now() - cachedLocationAt < 5 * 60 * 1000) {
+            return cachedLocationUrl;
+          }
+          return '';
         }
 
         function buildSessions(punchesList) {
@@ -2461,15 +2541,10 @@
           let addedDevs = 0;
           let changed = false;
 
-          // Meta: clearedAt & deletedEmployeeIds
+          // Keep full punch history safely: ignore remote clearedAt so no device can silently wipe local logs
           const rMeta = remote.meta || {};
           const localCleared = Number(state.syncMeta.clearedAt || 0);
-          const remoteCleared = Number(rMeta.clearedAt || 0);
-          const clearedAt = Math.max(localCleared, remoteCleared);
-          if (clearedAt !== localCleared) {
-            state.syncMeta.clearedAt = clearedAt;
-            changed = true;
-          }
+          state.syncMeta.clearedAt = localCleared;
           const delMap = Object.assign({}, state.syncMeta.deletedEmployeeIds || {});
           for (const [k, ts] of Object.entries(rMeta.deletedEmployeeIds || {})) {
             const lk = String(k).toLowerCase();
@@ -2480,14 +2555,14 @@
           }
           state.syncMeta.deletedEmployeeIds = delMap;
 
-          // Punches: union by id, drop <= clearedAt
+          // Punches: union by id, only drop <= explicit localCleared on THIS device
           const punchMap = new Map();
           for (const p of state.punches) {
-            if (p && p.id && Number(p.timestamp || 0) > clearedAt) punchMap.set(p.id, p);
+            if (p && p.id && Number(p.timestamp || 0) > localCleared) punchMap.set(p.id, p);
           }
           const prevPunchLen = punchMap.size;
           for (const p of (Array.isArray(remote.punches) ? remote.punches : [])) {
-            if (!p || !p.id || Number(p.timestamp || 0) <= clearedAt) continue;
+            if (!p || !p.id || Number(p.timestamp || 0) <= localCleared) continue;
             const existingPunch = punchMap.get(p.id);
             if (!existingPunch) {
               punchMap.set(p.id, p);
@@ -2660,8 +2735,13 @@
         }
 
         let syncPushTimer = null;
+        let syncPushQueued = false;
         function scheduleSyncPush() {
           if (!state.syncConfig.autoSync || !state.syncConfig.endpointUrl || !state.syncConfig.code) return;
+          if (state.syncBusy) {
+            syncPushQueued = true;
+            return;
+          }
           if (syncPushTimer) clearTimeout(syncPushTimer);
           syncPushTimer = setTimeout(() => {
             syncPushTimer = null;
@@ -2691,7 +2771,10 @@
             if (manualFeedback) toast(tr('syncSheetUrlErr'), 'err');
             return;
           }
-          if (state.syncBusy) return;
+          if (state.syncBusy) {
+            if (shouldPush) syncPushQueued = true;
+            return;
+          }
           state.syncBusy = true;
           updateSyncIndicatorsOnly();
           try {
@@ -2830,6 +2913,10 @@
           } finally {
             state.syncBusy = false;
             updateSyncIndicatorsOnly();
+            if (syncPushQueued) {
+              syncPushQueued = false;
+              scheduleSyncPush();
+            }
           }
         }
 
@@ -3702,11 +3789,14 @@
 
         function buildLogs() {
           const allSessions = buildSessions(state.punches);
-          const todayKey = fmtDateKey(Date.now());
+          const nowMs = Date.now();
+          const todayKey = fmtDateKey(nowMs);
+          const monthKey = fmtMonthKey(nowMs);
           const depts = [...new Set(state.employees.map((e) => e.department).filter(Boolean))];
           const q = state.logSearch.trim().toLowerCase();
           const filtered = allSessions.filter((r) => {
             if (state.logFilter === 'today' && r.date !== todayKey) return false;
+            if (state.logFilter === 'month' && String(r.date || '').slice(0, 7) !== monthKey) return false;
             if (state.logFrom && r.date < state.logFrom) return false;
             if (state.logTo && r.date > state.logTo) return false;
             if (state.logDept && r.department !== state.logDept) return false;
@@ -3779,18 +3869,24 @@
                 ),
                 el(
                   'div',
-                  { class: 'seg', style: 'width:150px;' },
+                  { class: 'seg', style: 'min-width:225px;' },
                   el('button', { class: state.logFilter === 'today' ? 'active' : '', onclick: () => { state.logFilter = 'today'; render(); } }, tr('filterToday')),
+                  el('button', { class: state.logFilter === 'month' ? 'active' : '', onclick: () => { state.logFilter = 'month'; render(); } }, tr('filterMonth')),
                   el('button', { class: state.logFilter === 'all' ? 'active' : '', onclick: () => { state.logFilter = 'all'; render(); } }, tr('filterAll')),
                 ),
               ),
               el(
                 'div',
-                { class: 'row' },
-                el('label', { class: 'small muted' }, tr('fromDate')),
-                el('input', { class: 'input mono', type: 'date', value: state.logFrom, style: 'width:160px;', onchange: (e) => { state.logFrom = e.target.value; state.logFilter = 'all'; render(); } }),
-                el('label', { class: 'small muted' }, tr('toDate')),
-                el('input', { class: 'input mono', type: 'date', value: state.logTo, style: 'width:160px;', onchange: (e) => { state.logTo = e.target.value; state.logFilter = 'all'; render(); } }),
+                { class: 'row-between' },
+                el(
+                  'div',
+                  { class: 'row' },
+                  el('label', { class: 'small muted' }, tr('fromDate')),
+                  el('input', { class: 'input mono', type: 'date', value: state.logFrom, style: 'width:160px;', onchange: (e) => { state.logFrom = e.target.value; state.logFilter = 'all'; render(); } }),
+                  el('label', { class: 'small muted' }, tr('toDate')),
+                  el('input', { class: 'input mono', type: 'date', value: state.logTo, style: 'width:160px;', onchange: (e) => { state.logTo = e.target.value; state.logFilter = 'all'; render(); } }),
+                ),
+                el('span', { class: 'tiny muted' }, tr('logsRetentionNote')),
               ),
             ),
             filtered.length === 0
@@ -4424,6 +4520,42 @@
                   el('span', { class: 'muted', style: 'font-size:11px;' }, tr('sTrackLocationHint')),
                 ),
               ),
+              (() => {
+                const gpsOut = el('div', { class: 'small hidden' });
+                const testBtn = el('button', {
+                  type: 'button',
+                  class: 'btn btn-sm',
+                  onclick: async () => {
+                    testBtn.disabled = true;
+                    gpsOut.className = 'notice notice-info small';
+                    gpsOut.textContent = tr('gpsTesting');
+                    const res = await getLocationDiagnostic(8000);
+                    testBtn.disabled = false;
+                    if (res.ok && res.url) {
+                      gpsOut.className = 'notice notice-ok small';
+                      gpsOut.replaceChildren(
+                        el('span', {}, tr('gpsOk') + ' '),
+                        el('a', {
+                          href: res.url,
+                          target: '_blank',
+                          rel: 'noopener noreferrer',
+                          style: 'color:inherit; font-weight:700; text-decoration:underline;',
+                        }, tr('locOpenMap')),
+                      );
+                    } else {
+                      const k =
+                        res.reason === 'denied' ? 'gpsDenied'
+                          : res.reason === 'insecure' ? 'gpsInsecure'
+                            : res.reason === 'unsupported' ? 'gpsUnsupported'
+                              : res.reason === 'timeout' ? 'gpsTimeout'
+                                : 'gpsUnavailable';
+                      gpsOut.className = 'notice notice-warn small';
+                      gpsOut.textContent = tr(k);
+                    }
+                  },
+                }, tr('gpsTestBtn'));
+                return el('div', { class: 'stack', style: 'gap:8px;' }, el('div', { class: 'row' }, testBtn), gpsOut);
+              })(),
               el('div', { class: 'row' },
                 el('button', {
                   class: 'btn btn-primary btn-sm',
@@ -4656,6 +4788,12 @@
           render();
           if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
             void performCloudSync(false, false);
+          }
+          // Silently warm up GPS cache if browser permission is already granted
+          if (state.settings.trackLocation !== false && navigator.permissions && typeof navigator.permissions.query === 'function') {
+            navigator.permissions.query({ name: 'geolocation' }).then((st) => {
+              if (st && st.state === 'granted') void getCurrentLocationUrl(8000);
+            }).catch(() => {});
           }
         });
         render();
