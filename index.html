@@ -665,9 +665,13 @@
             close: 'إغلاق',
             // Export Modal (WebView / Mobile)
             expTitle: 'حفظ ومشاركة الملف',
-            expWebViewHint: 'بعض تطبيقات الموبايل (WebView) تمنع التنزيل المباشر بصمت. اختر الطريقة الأنسب لجهازك — «مشاركة نص الجدول» أو «نسخ للّصق في Excel» تعمل على كل الهواتف.',
+            expWebViewHint: 'لحفظ ملف Excel داخل ملفات الهاتف (Downloads) أو مشاركته، اختر الطريقة المناسبة لجهازك. إذا كنت تستخدم نسخة تطبيق (APK) لا تدعم التنزيل المباشر فاستخدم «مشاركة ملف Excel» أو زر إعدادات التطبيق بالأسفل.',
+            expPickerBtn: 'حفظ في ملفات الهاتف (اختيار المجلد)',
+            expPickerSub: 'يحفظ ملف Excel الفعلي مباشرة داخل المجلد الذي تختاره في الهاتف.',
+            expShareFileBtn: 'حفظ / مشاركة ملف Excel الفعلي (.xlsx)',
+            expShareFileSub: 'يفتح قائمة المشاركة لحفظ الملف في «الملفات» أو Google Drive أو واتساب.',
             expBlobBtn: 'تنزيل مباشر للملف (.xlsx)',
-            expBlobSub: 'يعمل في Chrome / Safari ومتصفحات الويب التي تدعم التنزيل.',
+            expBlobSub: 'يعمل في Chrome / Safari ومتصفحات الويب ويحفظ في مجلد التنزيلات.',
             expDataBtn: 'تنزيل بديل (Data URI)',
             expDataSub: 'قد ينجح في بعض تطبيقات أندرويد التي تحجب روابط Blob.',
             expShareTextBtn: 'مشاركة / إرسال نص الجدول (CSV)',
@@ -681,10 +685,16 @@
             expDataJsonBtn: 'تنزيل بديل (.json Data URI)',
             expPreviewLbl: 'معاينة النص (يمكنك التحديد والنسخ يدوياً أيضاً):',
             expStarted: 'تم بدء التنزيل — تحقّق من مجلد التنزيلات في جهازك: ',
-            expShared: 'تمت مشاركة/إرسال: ',
+            expSavedPhone: 'تم حفظ الملف داخل مجلد التنزيلات في الهاتف: ',
+            expShared: 'تمت مشاركة/حفظ: ',
             expCopied: 'تم النسخ للحافظة بنجاح.',
             expCopyFail: 'تعذّر النسخ التلقائي — حدّد النص من المربع بالأسفل وانسخه يدوياً.',
-            expShareFail: 'تعذّر فتح نافذة المشاركة في هذا التطبيق — جرّب النسخ بالأسفل.',
+            expShareFail: 'تعذّر فتح نافذة المشاركة في هذا التطبيق — جرّب النسخ أو الحفظ بالأسفل.',
+            expApkGuideBtn: 'تفعيل الموقع وحفظ Excel في نسخة التطبيق (APK)',
+            apkGuideTitle: 'كود أذونات الموقع وحفظ Excel لنسخة التطبيق (APK)',
+            apkGuideIntro: 'أضف هذه الأذونات والكود داخل تطبيق الأندرويد (Android Studio / Kotlin) لكي يطلب التطبيق إذن الموقع والكاميرا رسمياً ويحفظ ملف Excel مباشرة داخل مجلد Downloads/Hudoori في الهاتف.',
+            apkGuideBuilderNote: 'إذا كنت تستخدم موقعاً جاهزاً لتحويل الرابط إلى تطبيق (Website to APK): فعّل خيارات الموقع الجغرافي (Geolocation) والكاميرا (Camera) وتنزيل الملفات (Downloads / Storage) ثم أعد بناء التطبيق.',
+            apkGuideCopyBtn: 'نسخ كود الأندرويد بالكامل',
             // Multi-device Sync
             syncTitle: 'مزامنة الأجهزة وشفرة الربط',
             syncSub: 'اربط هواتف البرنامج معاً بحيث تتسجل البصمة على كل الأجهزة المشتركة (مشفّرة بـ AES-256).',
@@ -953,9 +963,13 @@
             close: 'Close',
             // Export Modal (WebView / Mobile)
             expTitle: 'Save & Share File',
-            expWebViewHint: 'Some mobile app wrappers (WebViews) silently block direct blob downloads. Pick an option below — "Share CSV Text" or "Copy for Excel" works on every phone.',
+            expWebViewHint: 'Pick the best option to save your Excel file into phone Files (Downloads) or share it. Inside wrapped APK WebViews that block downloads, use Share Excel File or the APK setup button below.',
+            expPickerBtn: 'Save to Phone Files (Choose Folder)',
+            expPickerSub: 'Writes the real .xlsx file straight into the folder you pick.',
+            expShareFileBtn: 'Save / Share Real Excel File (.xlsx)',
+            expShareFileSub: 'Opens the share sheet to save into Files, Google Drive, or WhatsApp.',
             expBlobBtn: 'Direct File Download (.xlsx)',
-            expBlobSub: 'Works in Chrome / Safari and browsers that allow downloads.',
+            expBlobSub: 'Works in Chrome / Safari and browsers (saves to Downloads).',
             expDataBtn: 'Alternate Download (Data URI)',
             expDataSub: 'Helps on some Android WebViews that block Blob URLs.',
             expShareTextBtn: 'Share / Send Table Text (CSV)',
@@ -969,10 +983,16 @@
             expDataJsonBtn: 'Alternate Download (.json Data URI)',
             expPreviewLbl: 'Text preview (you can also select & copy manually):',
             expStarted: 'Download started — check your Downloads folder: ',
-            expShared: 'Shared / sent: ',
+            expSavedPhone: 'Saved directly to phone Downloads folder: ',
+            expShared: 'Shared / saved: ',
             expCopied: 'Copied to clipboard.',
             expCopyFail: 'Auto-copy blocked — select the text below and copy manually.',
-            expShareFail: 'Share sheet unavailable here — try Copy below.',
+            expShareFail: 'Share sheet unavailable here — try Copy or Save below.',
+            expApkGuideBtn: 'Enable GPS & Excel Saving in APK Wrapper',
+            apkGuideTitle: 'Android APK Permissions & Excel Save Code',
+            apkGuideIntro: 'Add these permissions and Kotlin bridge to your Android Studio WebView app so it properly requests Location/Camera permissions and saves Excel files directly into Downloads/Hudoori.',
+            apkGuideBuilderNote: 'If using an online Website-to-APK builder: enable Geolocation/GPS, Camera, and File Downloads/Storage before rebuilding the APK.',
+            apkGuideCopyBtn: 'Copy Full Android Code',
             // Multi-device Sync
             syncTitle: 'Multi-Device Sync & Cipher Code',
             syncSub: 'Link phones together so punches sync across every device (AES-256 encrypted).',
@@ -2173,6 +2193,187 @@
           return /android|iphone|ipad|ipod|mobile/i.test(ua) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(ua));
         }
 
+        function isWebView() {
+          const ua = navigator.userAgent || '';
+          return /; wv\)|WebView/i.test(ua) || (/(iPhone|iPod|iPad).*AppleWebKit(?!.*Safari)/i.test(ua));
+        }
+
+        function hasNativeAndroidSave() {
+          return Boolean(window.HudooriNative && typeof window.HudooriNative.saveBase64File === 'function');
+        }
+
+        function tryNativeAndroidSave(base64Data, filename, mimeType) {
+          try {
+            if (!hasNativeAndroidSave()) return false;
+            const res = window.HudooriNative.saveBase64File(
+              String(base64Data || ''),
+              String(filename || 'hudoori.xlsx'),
+              String(mimeType || 'application/octet-stream'),
+            );
+            return res !== false;
+          } catch {
+            return false;
+          }
+        }
+
+        function tryNativeAndroidLocationRequest() {
+          try {
+            if (window.HudooriNative && typeof window.HudooriNative.requestLocationPermission === 'function') {
+              window.HudooriNative.requestLocationPermission();
+              return true;
+            }
+          } catch {}
+          return false;
+        }
+
+        async function saveWithFilePicker(blob, filename, mimeType) {
+          if (typeof window.showSaveFilePicker !== 'function' || !blob) return 'unsupported';
+          try {
+            const extMatch = String(filename || '').match(/(\.[a-z0-9]+)$/i);
+            const ext = extMatch ? extMatch[1].toLowerCase() : '.xlsx';
+            const handle = await window.showSaveFilePicker({
+              suggestedName: filename,
+              types: [{
+                description: ext === '.json' ? 'JSON Backup' : ext === '.csv' ? 'CSV Table' : 'Excel Workbook',
+                accept: { [mimeType || 'application/octet-stream']: [ext] },
+              }],
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            return 'saved';
+          } catch (err) {
+            if (err && err.name === 'AbortError') return 'cancelled';
+            return 'failed';
+          }
+        }
+
+        const ANDROID_APP_SETUP_CODE = [
+          '// ===== 1) AndroidManifest.xml (inside <manifest>) =====',
+          '<uses-permission android:name="android.permission.INTERNET" />',
+          '<uses-permission android:name="android.permission.CAMERA" />',
+          '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
+          '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
+          '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />',
+          '',
+          '// ===== 2) MainActivity.kt (Kotlin WebView setup) =====',
+          'import android.Manifest',
+          'import android.content.ContentValues',
+          'import android.content.pm.PackageManager',
+          'import android.os.Build',
+          'import android.os.Bundle',
+          'import android.os.Environment',
+          'import android.provider.MediaStore',
+          'import android.util.Base64',
+          'import android.webkit.GeolocationPermissions',
+          'import android.webkit.JavascriptInterface',
+          'import android.webkit.PermissionRequest',
+          'import android.webkit.WebChromeClient',
+          'import android.webkit.WebView',
+          'import android.widget.Toast',
+          'import androidx.appcompat.app.AppCompatActivity',
+          'import androidx.core.app.ActivityCompat',
+          'import androidx.core.content.ContextCompat',
+          'import java.io.File',
+          'import java.io.FileOutputStream',
+          '',
+          'class MainActivity : AppCompatActivity() {',
+          '  private val PERM_REQ = 1001',
+          '  private var pendingGeoOrigin: String? = null',
+          '  private var pendingGeoCallback: GeolocationPermissions.Callback? = null',
+          '  private lateinit var webView: WebView',
+          '',
+          '  private fun hasLocationPerm(): Boolean {',
+          '    return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||',
+          '      ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED',
+          '  }',
+          '',
+          '  private fun requestAppPermissions() {',
+          '    val perms = mutableListOf(',
+          '      Manifest.permission.CAMERA,',
+          '      Manifest.permission.ACCESS_FINE_LOCATION,',
+          '      Manifest.permission.ACCESS_COARSE_LOCATION',
+          '    )',
+          '    if (Build.VERSION.SDK_INT <= 28) perms.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)',
+          '    val missing = perms.filter { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }',
+          '    if (missing.isNotEmpty()) ActivityCompat.requestPermissions(this, missing.toTypedArray(), PERM_REQ)',
+          '  }',
+          '',
+          '  override fun onRequestPermissionsResult(reqCode: Int, perms: Array<out String>, results: IntArray) {',
+          '    super.onRequestPermissionsResult(reqCode, perms, results)',
+          '    if (reqCode == PERM_REQ && pendingGeoCallback != null && pendingGeoOrigin != null) {',
+          '      pendingGeoCallback?.invoke(pendingGeoOrigin, hasLocationPerm(), false)',
+          '      pendingGeoCallback = null',
+          '      pendingGeoOrigin = null',
+          '    }',
+          '  }',
+          '',
+          '  inner class HudooriNativeBridge {',
+          '    @JavascriptInterface',
+          '    fun requestLocationPermission() {',
+          '      runOnUiThread { requestAppPermissions() }',
+          '    }',
+          '',
+          '    @JavascriptInterface',
+          '    fun saveBase64File(base64Data: String, filename: String, mimeType: String): Boolean {',
+          '      return try {',
+          '        val safeName = filename.replace(Regex("[^a-zA-Z0-9._-]"), "_")',
+          '        val bytes = Base64.decode(base64Data, Base64.DEFAULT)',
+          '        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {',
+          '          val cv = ContentValues().apply {',
+          '            put(MediaStore.Downloads.DISPLAY_NAME, safeName)',
+          '            put(MediaStore.Downloads.MIME_TYPE, mimeType)',
+          '            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Hudoori")',
+          '          }',
+          '          val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: return false',
+          '          contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false',
+          '        } else {',
+          '          val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Hudoori")',
+          '          if (!dir.exists()) dir.mkdirs()',
+          '          FileOutputStream(File(dir, safeName)).use { it.write(bytes) }',
+          '        }',
+          '        runOnUiThread {',
+          '          Toast.makeText(this@MainActivity, "Saved to Downloads/Hudoori/$safeName", Toast.LENGTH_LONG).show()',
+          '        }',
+          '        true',
+          '      } catch (e: Exception) {',
+          '        runOnUiThread { Toast.makeText(this@MainActivity, "Save failed: " + e.message, Toast.LENGTH_LONG).show() }',
+          '        false',
+          '      }',
+          '    }',
+          '  }',
+          '',
+          '  override fun onCreate(savedInstanceState: Bundle?) {',
+          '    super.onCreate(savedInstanceState)',
+          '    webView = WebView(this)',
+          '    setContentView(webView)',
+          '    webView.settings.apply {',
+          '      javaScriptEnabled = true',
+          '      domStorageEnabled = true',
+          '      setGeolocationEnabled(true)',
+          '      mediaPlaybackRequiresUserGesture = false',
+          '    }',
+          '    webView.addJavascriptInterface(HudooriNativeBridge(), "HudooriNative")',
+          '    webView.webChromeClient = object : WebChromeClient() {',
+          '      override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {',
+          '        if (hasLocationPerm()) {',
+          '          callback.invoke(origin, true, false)',
+          '        } else {',
+          '          pendingGeoOrigin = origin',
+          '          pendingGeoCallback = callback',
+          '          requestAppPermissions()',
+          '        }',
+          '      }',
+          '      override fun onPermissionRequest(request: PermissionRequest) {',
+          '        request.grant(request.resources)',
+          '      }',
+          '    }',
+          '    requestAppPermissions()',
+          '    webView.loadUrl("https://engahmed323-hue.github.io/face-attendance-v2/")',
+          '  }',
+          '}',
+        ].join('\n');
+
         function bytesToBase64(bytes) {
           const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
           let binary = '';
@@ -2258,10 +2459,78 @@
           };
 
           const optButtons = [];
-          if (opts.shareText && typeof navigator.share === 'function') {
+          const fileMime = opts.mimeType || (opts.blob && opts.blob.type) || 'application/octet-stream';
+
+          if (opts.blob && hasNativeAndroidSave()) {
             optButtons.push(
               el('button', {
                 class: 'export-opt-btn primary',
+                type: 'button',
+                onclick: async () => {
+                  let b64 = opts.base64 || '';
+                  if (!b64) {
+                    try {
+                      const buf = await opts.blob.arrayBuffer();
+                      b64 = bytesToBase64(new Uint8Array(buf));
+                    } catch {}
+                  }
+                  const ok = b64 && tryNativeAndroidSave(b64, opts.filename, fileMime);
+                  setStatus(ok ? tr('expSavedPhone') + opts.filename : tr('expShareFail'), ok ? 'ok' : 'warn');
+                },
+              },
+                el('div', {}, el('div', {}, opts.pickerLabel || tr('expPickerBtn')), el('div', { class: 'export-opt-sub' }, tr('expPickerSub'))),
+                ICONS.download(16),
+              ),
+            );
+          }
+
+          if (opts.blob && typeof window.showSaveFilePicker === 'function') {
+            optButtons.push(
+              el('button', {
+                class: optButtons.length === 0 ? 'export-opt-btn primary' : 'export-opt-btn',
+                type: 'button',
+                onclick: async () => {
+                  const res = await saveWithFilePicker(opts.blob, opts.filename, fileMime);
+                  if (res === 'saved') setStatus(tr('expSavedPhone') + opts.filename, 'ok');
+                  else if (res === 'failed') setStatus(tr('expShareFail'), 'warn');
+                },
+              },
+                el('div', {}, el('div', {}, tr('expPickerBtn')), el('div', { class: 'export-opt-sub' }, tr('expPickerSub'))),
+                ICONS.download(16),
+              ),
+            );
+          }
+
+          if (opts.blob && typeof navigator.share === 'function' && typeof File === 'function') {
+            optButtons.push(
+              el('button', {
+                class: optButtons.length === 0 ? 'export-opt-btn primary' : 'export-opt-btn',
+                type: 'button',
+                onclick: async () => {
+                  try {
+                    const file = new File([opts.blob], opts.filename, { type: fileMime });
+                    if (navigator.canShare && !navigator.canShare({ files: [file] })) {
+                      setStatus(tr('expShareFail'), 'warn');
+                      return;
+                    }
+                    await navigator.share({ files: [file], title: opts.filename });
+                    setStatus(tr('expShared') + opts.filename, 'ok');
+                  } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    setStatus(tr('expShareFail'), 'warn');
+                  }
+                },
+              },
+                el('div', {}, el('div', {}, tr('expShareFileBtn')), el('div', { class: 'export-opt-sub' }, tr('expShareFileSub'))),
+                ICONS.share(16),
+              ),
+            );
+          }
+
+          if (opts.shareText && typeof navigator.share === 'function') {
+            optButtons.push(
+              el('button', {
+                class: 'export-opt-btn',
                 type: 'button',
                 onclick: async () => {
                   try {
@@ -2341,6 +2610,19 @@
             );
           }
 
+          if (isMobileBrowser() || isWebView()) {
+            optButtons.push(
+              el('button', {
+                class: 'export-opt-btn',
+                type: 'button',
+                onclick: () => showGpsHelpModal(),
+              },
+                el('div', {}, el('div', {}, tr('expApkGuideBtn'))),
+                ICONS.key(15),
+              ),
+            );
+          }
+
           const previewTa = el('textarea', {
             class: 'textarea',
             readonly: '',
@@ -2377,53 +2659,69 @@
         }
 
         async function saveOrShareBlob(blob, filename, mimeType, opts = {}) {
-          // 1) Try native Web Share API with file attachment on mobile (works great in Safari / Chrome / PWAs)
-          if (isMobileBrowser() && typeof navigator.share === 'function' && typeof File === 'function') {
-            try {
-              const file = new File([blob], filename, { type: mimeType });
-              if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-                await navigator.share({ files: [file], title: filename });
-                toast(tr('expShared') + filename, 'ok');
-                return;
-              }
-            } catch (err) {
-              if (err && err.name === 'AbortError') return;
-              // WebView rejected file share — fall through to honest Export Modal!
+          // 1) Native Android APK bridge (saves straight into Downloads/Hudoori with ONE tap!)
+          if (hasNativeAndroidSave()) {
+            let b64 = opts.base64 || '';
+            if (!b64) {
+              try {
+                const buf = await blob.arrayBuffer();
+                b64 = bytesToBase64(new Uint8Array(buf));
+              } catch {}
+            }
+            if (b64 && tryNativeAndroidSave(b64, filename, mimeType)) {
+              toast(tr('expSavedPhone') + filename, 'ok');
+              return;
             }
           }
 
-          // 2) On mobile/WebView where file sharing failed or is unavailable:
-          //    DO NOT fake a "Downloaded" toast! Open the honest multi-option Export Modal.
-          if (isMobileBrowser()) {
-            let dataUri = opts.dataUri || null;
-            if (!dataUri && blob.size <= 3 * 1024 * 1024) {
-              try {
-                const buf = await blob.arrayBuffer();
-                dataUri = 'data:' + mimeType + ';base64,' + bytesToBase64(new Uint8Array(buf));
-              } catch {}
-            }
-            showExportModal({
-              title: opts.title || tr('expTitle'),
-              hint: opts.hint || tr('expWebViewHint'),
-              blob,
-              filename,
-              dataUri,
-              shareText: opts.shareText || '',
-              tsvText: opts.tsvText || '',
-              copyText: opts.copyText || opts.shareText || '',
-              previewText: opts.previewText || opts.shareText || '',
-              shareLabel: opts.shareLabel,
-              copyLabel: opts.copyLabel,
-              blobLabel: opts.blobLabel,
-              dataLabel: opts.dataLabel,
-            });
+          // 2) Desktop browser: direct Blob download into Downloads folder
+          if (!isMobileBrowser()) {
+            const url = URL.createObjectURL(blob);
+            triggerAnchorDownload(url, filename, true);
+            toast(tr('expStarted') + filename, 'info');
             return;
           }
 
-          // 3) Desktop browser: direct Blob download with honest toast
-          const url = URL.createObjectURL(blob);
-          triggerAnchorDownload(url, filename, true);
-          toast(tr('expStarted') + filename, 'info');
+          // 3) Regular mobile browser (Chrome / Safari / Edge / PWA): trigger direct download FIRST
+          //    (saves straight to phone Downloads), then open the Export Modal with Save-to-Folder
+          //    & Share-real-XLSX options in case the browser blocks async downloads.
+          if (!isWebView()) {
+            try {
+              const url = URL.createObjectURL(blob);
+              triggerAnchorDownload(url, filename, true);
+              toast(tr('expStarted') + filename, 'info');
+            } catch {}
+          }
+
+          // 4) Prepare base64 Data URI fallback & show honest Export Modal with real .xlsx save/share options
+          let base64 = opts.base64 || '';
+          let dataUri = opts.dataUri || null;
+          if (!base64 && blob.size <= 3 * 1024 * 1024) {
+            try {
+              const buf = await blob.arrayBuffer();
+              base64 = bytesToBase64(new Uint8Array(buf));
+            } catch {}
+          }
+          if (!dataUri && base64) {
+            dataUri = 'data:' + mimeType + ';base64,' + base64;
+          }
+          showExportModal({
+            title: opts.title || tr('expTitle'),
+            hint: opts.hint || tr('expWebViewHint'),
+            blob,
+            base64,
+            mimeType,
+            filename,
+            dataUri,
+            shareText: opts.shareText || '',
+            tsvText: opts.tsvText || '',
+            copyText: opts.copyText || opts.shareText || '',
+            previewText: opts.previewText || opts.shareText || '',
+            shareLabel: opts.shareLabel,
+            copyLabel: opts.copyLabel,
+            blobLabel: opts.blobLabel,
+            dataLabel: opts.dataLabel,
+          });
         }
 
         function exportCsvFallback(header, bodyRows, filename) {
@@ -2520,8 +2818,11 @@
             const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
             const out = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             const blob = new Blob([out], { type: mime });
-            const dataUri = 'data:' + mime + ';base64,' + bytesToBase64(new Uint8Array(out));
+            const base64 = bytesToBase64(new Uint8Array(out));
+            const dataUri = 'data:' + mime + ';base64,' + base64;
             await saveOrShareBlob(blob, filename, mime, {
+              base64,
+              mimeType: mime,
               dataUri,
               shareText: csvNoBom,
               tsvText,
@@ -3690,25 +3991,51 @@
         function showGpsHelpModal() {
           const root = document.getElementById('modal-root');
           const close = () => root.replaceChildren();
+          const statusEl = el('div', { class: 'notice notice-ok hidden', style: 'margin-top:8px;' });
           const modal = el(
             'div',
             { class: 'modal-backdrop', onclick: close },
             el(
               'div',
-              { class: 'modal-card', onclick: (e) => e.stopPropagation() },
+              { class: 'modal-card wide', onclick: (e) => e.stopPropagation() },
               el('h3', { class: 'modal-title' }, tr('gpsHelpTitle')),
               el('p', { class: 'modal-desc', style: 'margin-bottom:12px;' }, tr('gpsHelpNote')),
               el(
                 'div',
-                { class: 'stack', style: 'gap:10px; font-size:0.88rem; line-height:1.65;' },
+                { class: 'stack', style: 'gap:10px; font-size:0.86rem; line-height:1.65;' },
                 el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('gpsHelpBrowser')),
                 el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('gpsHelpPhone')),
-                el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('gpsHelpApk')),
+                el('div', { style: 'padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' }, tr('apkGuideBuilderNote')),
+                el(
+                  'div',
+                  { class: 'stack', style: 'gap:6px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2);' },
+                  el('strong', { style: 'font-size:0.88rem;' }, tr('apkGuideTitle')),
+                  el('span', { class: 'tiny muted' }, tr('apkGuideIntro')),
+                  el('textarea', {
+                    class: 'textarea',
+                    style: 'min-height:185px; font-size:11px;',
+                    readonly: '',
+                    value: ANDROID_APP_SETUP_CODE,
+                    onclick: (e) => { try { e.target.select(); } catch {} },
+                  }),
+                  el('div', { class: 'row' },
+                    el('button', {
+                      type: 'button',
+                      class: 'btn btn-primary btn-xs',
+                      onclick: async () => {
+                        const ok = await copyTextSafe(ANDROID_APP_SETUP_CODE);
+                        statusEl.className = 'notice ' + (ok ? 'notice-ok' : 'notice-warn');
+                        statusEl.textContent = ok ? tr('expCopied') : tr('expCopyFail');
+                      },
+                    }, ICONS.copy(13), tr('apkGuideCopyBtn')),
+                  ),
+                ),
               ),
+              statusEl,
               el(
                 'div',
-                { class: 'row', style: 'justify-content:flex-end; margin-top:16px;' },
-                el('button', { class: 'btn btn-primary btn-sm', onclick: close }, tr('close')),
+                { class: 'row', style: 'justify-content:flex-end; margin-top:14px;' },
+                el('button', { class: 'btn btn-sm', onclick: close }, tr('close')),
               ),
             ),
           );
@@ -3737,6 +4064,8 @@
             if (state.gpsBusy) return;
             state.gpsBusy = true;
             render();
+            // Trigger native Android runtime permission prompt when wrapped with HudooriNative bridge
+            tryNativeAndroidLocationRequest();
             // Direct user-gesture invocation so browsers/phones immediately show the Allow prompt
             getLocationDiagnostic(8000).then((res) => {
               state.gpsBusy = false;
