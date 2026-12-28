@@ -3204,8 +3204,13 @@
 
         let syncPushTimer = null;
         let syncPushQueued = false;
+        let syncRetryTimer = null;
         function scheduleSyncPush() {
           if (!state.syncConfig.autoSync || !state.syncConfig.endpointUrl || !state.syncConfig.code) return;
+          if (syncRetryTimer) {
+            clearTimeout(syncRetryTimer);
+            syncRetryTimer = null;
+          }
           if (state.syncBusy) {
             syncPushQueued = true;
             return;
@@ -3294,7 +3299,7 @@
             // 2) PUSH (always on manual sync or local mutations or if remote was empty)
             if (shouldPush || !remoteEnvelope) {
               let payloadObj = buildSyncPayload({ stripPhotos: false });
-              if (JSON.stringify(payloadObj).length > 350000) {
+              if (JSON.stringify(payloadObj).length > 180000) {
                 payloadObj = buildSyncPayload({ stripPhotos: true });
               }
               const encrypted = await encryptWithCode(payloadObj, code);
@@ -3354,8 +3359,25 @@
             saveJson(KEYS.syncConfig, state.syncConfig);
 
             if (mergeStats.changed) {
-              if (state.tab === 'kiosk') refreshKioskDynamicPanels();
-              else if (!isEditingInsideForm()) render();
+              if (state.tab === 'kiosk') {
+                refreshKioskDynamicPanels();
+              } else if (state.tab === 'logs') {
+                const active = document.activeElement;
+                const isSearch = active && active.id === 'log-search-inp';
+                const pos = isSearch ? active.selectionStart : null;
+                if (isSearch || !isEditingInsideForm()) {
+                  render();
+                  if (isSearch) {
+                    const next = document.getElementById('log-search-inp');
+                    if (next) {
+                      next.focus();
+                      try { if (pos !== null) next.setSelectionRange(pos, pos); } catch {}
+                    }
+                  }
+                }
+              } else if (!isEditingInsideForm()) {
+                render();
+              }
             }
             if (manualFeedback) {
               if (mergeStats.addedPunches || mergeStats.addedEmps || mergeStats.addedDevs) {
@@ -3377,7 +3399,15 @@
             state.syncLastError = /failed to fetch|networkerror|load failed/i.test(rawMsg)
               ? tr('syncFailedFetchHint')
               : rawMsg;
-            if (manualFeedback) toast(tr('syncErrPrefix') + rawMsg, 'err');
+            if (manualFeedback || shouldPush) toast(tr('syncErrPrefix') + rawMsg, 'err');
+            if (shouldPush && state.syncConfig.autoSync && !syncRetryTimer) {
+              syncRetryTimer = setTimeout(() => {
+                syncRetryTimer = null;
+                if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
+                  void performCloudSync(true, false);
+                }
+              }, 5000);
+            }
           } finally {
             state.syncBusy = false;
             updateSyncIndicatorsOnly();
@@ -3569,6 +3599,13 @@
           const autoChk = el('input', {
             type: 'checkbox',
             checked: state.syncConfig.autoSync !== false,
+            onchange: (e) => {
+              state.syncConfig.autoSync = e.target.checked;
+              saveJson(KEYS.syncConfig, state.syncConfig);
+              if (state.syncConfig.autoSync && state.syncConfig.endpointUrl && state.syncConfig.code) {
+                scheduleSyncPush();
+              }
+            },
           });
           const noPhotosChk = el('input', {
             type: 'checkbox',
